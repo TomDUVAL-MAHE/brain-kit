@@ -151,10 +151,12 @@ function writeInstructions(tool, home, block, backupRoot, dryRun) {
   const report = { tool, path: file, action: 'unchanged', backup: null };
   const exists = fs.existsSync(file);
   const current = exists ? fs.readFileSync(file, 'utf8') : '';
-  const start = current.indexOf(BLOCK_START);
+  // Pair the end marker with the start marker just before it: a stray start marker left by hand
+  // must never make the text between it and the real block disappear.
   const end = current.indexOf(BLOCK_END);
+  const start = end === -1 ? -1 : current.lastIndexOf(BLOCK_START, end);
   let next;
-  if (start !== -1 && end > start) {
+  if (start !== -1) {
     next = current.slice(0, start) + block + current.slice(end + BLOCK_END.length);
   } else if (current.trim()) {
     next = `${current.replace(/\s*$/, '')}\n\n${block}\n`;

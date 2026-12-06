@@ -13,4 +13,6 @@ Tu es dans le dossier du kit `brain-kit`. Ce skill lance ou reprend l'installati
 4. S'il y a des étapes à reproposer, propose d'abord de les retenter, une par une. Si la cause du blocage est toujours là, laisse-les bloquées et continue.
 5. Ouvre `install/steps.md`, lis l'étape en cours en entier, puis mène-la en suivant les règles de `AGENTS.md`.
 
-Si l'état indique que toutes les étapes sont réglées, dis-le, rappelle où est le cerveau (`node install/scripts/verify.mjs` l'affiche) et propose de retirer le dossier du kit.
+Si l'état indique que toutes les étapes sont réglées, regarde l'étape 11 :
+- si elle est `ok` et qu'aucune étape n'est à reproposer, dis que l'installation est finie, rappelle où est le cerveau (`node install/scripts/verify.mjs` l'affiche) et propose de retirer le dossier du kit ;
+- sinon, ne propose pas de retirer le kit : repropose les étapes bloquées, l'étape 11 en dernier.

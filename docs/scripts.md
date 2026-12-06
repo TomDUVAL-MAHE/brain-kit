@@ -37,7 +37,7 @@ Copies `system/skills/` to `.claude/skills/` and `.agents/skills/` in the brain,
 node install/scripts/apply-settings.mjs [--brain <folder>] [--show] [--force] [--json]
 ```
 
-Copies `tool-layers/claude-code/settings.json` to `.claude/settings.json` in the brain. `--show` prints the proposal and writes nothing. An existing, different file is kept unless `--force`, which saves it next to the new one.
+Copies `tool-layers/claude-code/settings.json` to `.claude/settings.json` in the brain. `--show` prints the proposal and writes nothing. The proposal allows the skill copy inside the brain only (`--project-only`); syncing to the account keeps asking for confirmation. An existing, different file is kept unless `--force`, which saves it next to the new one.
 
 ## `install/scripts/verify.mjs`
 

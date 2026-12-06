@@ -20,7 +20,7 @@ Documentation : https://code.claude.com/docs/en/settings et https://code.claude.
 
 `node install/scripts/apply-settings.mjs --show` affiche le fichier proposé :
 - `model` : `claude-opus-5-5`, et `effortLevel` : `medium` ;
-- `permissions.allow` : la lecture des notes du cerveau, les commandes git locales (`status`, `diff`, `log`, `add`, `commit`) et les deux scripts du cerveau.
+- `permissions.allow` : la lecture des notes du cerveau, les commandes git locales (`status`, `diff`, `log`, `add`, `commit`), la copie des skills à l'intérieur du cerveau (`sync-skills.mjs --project-only`) et le relevé d'usage (`usage.mjs`). La copie des skills vers le compte, elle, demande toujours une confirmation.
 
 Tout le reste continue de demander une confirmation. Le kit ne propose jamais de mode qui retire les confirmations. Les règles d'autorisation d'un dossier ne s'appliquent qu'une fois le dossier déclaré de confiance par la personne, à l'ouverture.
 

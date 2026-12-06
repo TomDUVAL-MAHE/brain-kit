@@ -166,3 +166,24 @@ test('the kit launcher finds the brain through the machine config', () => {
     sandbox.cleanup();
   }
 });
+
+test('sync never drops text when a stray start marker was left in the account instructions', () => {
+  const sandbox = makeSandbox();
+  try {
+    const brain = builtBrain(sandbox);
+    const file = path.join(sandbox.home, '.claude', 'CLAUDE.md');
+    fs.mkdirSync(path.dirname(file));
+    const mine = 'Rule A.\n<!-- brain-kit:start -->\nan old block without its end\nRule B, important.\n';
+    fs.writeFileSync(file, mine);
+    sync(sandbox, brain);
+    sync(sandbox, brain);
+    fs.appendFileSync(path.join(brain, 'system', 'account-instructions.md'), '\n- Une règle de plus.\n');
+    sync(sandbox, brain);
+    const text = fs.readFileSync(file, 'utf8');
+    assert.ok(text.startsWith(mine));
+    assert.match(text, /Une règle de plus\./);
+    assert.equal(text.match(/brain-kit:end/g).length, 1);
+  } finally {
+    sandbox.cleanup();
+  }
+});

@@ -2,7 +2,7 @@
 
 The scripts are tested on `windows-latest` in CI, but CI is not a real workstation: no OneDrive, no company policy, no desktop app. This checklist is what to run on a real Windows machine, and what you should see. Run it in PowerShell, from the unzipped kit folder. The sample outputs below are written by hand to show the shape; yours will differ in versions and paths.
 
-Nothing in parts 1 to 4 writes outside a temporary folder.
+In parts 1 to 4 the kit's scripts write nothing outside a temporary folder. Part 3 asks each installed tool for its version, and a tool may create its own working folders when it is launched.
 
 ## 1. Prerequisites
 

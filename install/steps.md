@@ -88,7 +88,7 @@ Les étapes 1 à 4 et l'étape 8 font le cerveau : fais-les en priorité, dans l
 
 **Ce que tu fais.**
 1. Lis `install/tools/claude-code.md` (ou la fiche de l'outil utilisé).
-2. Montre les réglages proposés pour le cerveau : `node install/scripts/apply-settings.mjs --show`. Explique-les : lecture libre des notes, git local, les deux scripts du cerveau, et le modèle Opus 5.5 en effort moyen. Rien n'autorise un mode sans confirmation.
+2. Montre les réglages proposés pour le cerveau : `node install/scripts/apply-settings.mjs --show`. Explique-les : lecture libre des notes, git local, la copie des skills à l'intérieur du cerveau, le relevé d'usage, et le modèle Opus 5.5 en effort moyen. Ce qui écrit dans le compte continue de demander une confirmation. Rien n'autorise un mode sans confirmation.
 3. Avec son accord : `node install/scripts/apply-settings.mjs`. En cas de refus, note-le : `state.mjs choice tool_settings refused`.
 4. Présente le plugin `i-have-adhd` (dépôt `ayghri/i-have-adhd`, licence MIT) : il rend les réponses plus courtes et plus faciles à suivre. C'est un exemple de ce qu'on trouve ailleurs : des skills et des plugins publiés par d'autres, à relire avant de les installer, ou les siens, créés avec le skill `new-skill`. S'il l'intéresse, suis la partie « Plugins » de la fiche de l'outil. Note `state.mjs choice adhd_plugin accepted` ou `refused`.
 

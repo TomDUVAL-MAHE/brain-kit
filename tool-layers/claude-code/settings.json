@@ -9,7 +9,7 @@
       "Bash(git log *)",
       "Bash(git add *)",
       "Bash(git commit *)",
-      "Bash(node system/scripts/sync-skills.mjs *)",
+      "Bash(node system/scripts/sync-skills.mjs --project-only *)",
       "Bash(node system/scripts/usage.mjs *)"
     ]
   }

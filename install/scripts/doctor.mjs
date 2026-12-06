@@ -66,8 +66,9 @@ function shellInfo(env) {
 function obsidianFound(home, env) {
   if (findOnPath('obsidian', env)) return true;
   const candidates = [];
+  const root = path.parse(home).root;
   if (isMac) {
-    candidates.push('/Applications/Obsidian.app', path.join(home, 'Applications', 'Obsidian.app'));
+    candidates.push(path.join(root, 'Applications', 'Obsidian.app'), path.join(home, 'Applications', 'Obsidian.app'));
   } else if (isWindows) {
     const local = env.LOCALAPPDATA || path.join(home, 'AppData', 'Local');
     candidates.push(
@@ -78,8 +79,8 @@ function obsidianFound(home, env) {
   } else {
     candidates.push(
       path.join(home, '.local', 'share', 'flatpak', 'app', 'md.obsidian.Obsidian'),
-      '/var/lib/flatpak/app/md.obsidian.Obsidian',
-      '/snap/obsidian',
+      path.join(root, 'var', 'lib', 'flatpak', 'app', 'md.obsidian.Obsidian'),
+      path.join(root, 'snap', 'obsidian'),
     );
   }
   return candidates.some((candidate) => fs.existsSync(candidate));
