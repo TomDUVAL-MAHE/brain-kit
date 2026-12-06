@@ -61,3 +61,24 @@ test('build tokens only appear where the build replaces them', () => {
   });
   assert.deepEqual(offenders, []);
 });
+
+test('the example is a valid brain kept in step with the template', async () => {
+  const { runJson, scripts } = await import('./helpers/sandbox.mjs');
+  const example = path.join(kitRoot, 'example');
+  const verified = runJson(scripts.verify, ['--brain', example, '--skip', 'git,config', '--require-profile']);
+  assert.equal(verified.status, 0, verified.stdout);
+  for (const dir of ['system/skills', 'system/scripts', 'templates']) {
+    const source = path.join(brainSource, ...dir.split('/'));
+    for (const rel of listTree(source)) {
+      const template = fs.readFileSync(path.join(source, ...rel.split('/')), 'utf8');
+      if (BUILD_TOKENS.some((token) => template.includes(token))) continue;
+      assert.equal(
+        fs.readFileSync(path.join(example, ...dir.split('/'), ...rel.split('/')), 'utf8'),
+        template,
+        `example/${dir}/${rel} differs from the template`,
+      );
+    }
+  }
+  assert.match(fs.readFileSync(path.join(example, 'Home.md'), 'utf8'), /Exemple fictif/);
+  assert.ok(!fs.existsSync(path.join(example, '.git')));
+});

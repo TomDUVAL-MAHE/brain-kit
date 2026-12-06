@@ -1,0 +1,53 @@
+# Fiche Windows
+
+À lire à l'étape 2, et chaque fois qu'un prérequis manque. Tout ce qui est écrit ici vient de la documentation officielle de chaque outil, dont le lien est donné : en cas de doute, ouvre la page et suis-la plutôt que ta mémoire.
+
+## Ce qu'il faut savoir
+
+- Le dossier personnel est `%USERPROFILE%` (par exemple `C:\Users\prenom`). Les dossiers de configuration des outils d'IA y sont : `.claude`, `.copilot`, `.codex`.
+- `Documents` et `Bureau` sont souvent déplacés dans OneDrive. Le cerveau ne s'y pose pas : `doctor` le refuse. Propose `%USERPROFILE%\second-brain`.
+- Les espaces et les accents dans les chemins sont acceptés par les scripts du kit. Mets toujours les chemins entre guillemets dans une commande.
+- Le kit ne crée aucun lien symbolique et n'a besoin ni de WSL ni des droits d'administrateur.
+- Le terminal est PowerShell. Claude Code recommande Git for Windows, qui apporte aussi Git Bash.
+
+## Node (version 20 ou plus)
+
+Page officielle : https://nodejs.org/en/download
+
+1. Vérifie : `node --version`.
+2. S'il manque, la page propose un installeur et une archive autonome (`.zip`). Sans droits d'administrateur, prends l'archive : la personne la décompresse dans son dossier personnel, puis ajoute le dossier décompressé à la variable `Path` de son compte (Paramètres de Windows, « Modifier les variables d'environnement pour votre compte »). Ce réglage ne demande pas de droits d'administrateur.
+3. Ouvre un nouveau terminal et revérifie `node --version`.
+
+Si l'entreprise fournit Node par un autre moyen (portail logiciel, gestionnaire de paquets), passe par là.
+
+## Git
+
+Page officielle : https://git-scm.com/install/windows
+
+1. Vérifie : `git --version`.
+2. S'il manque, la page propose l'installeur de Git for Windows, une édition portable (PortableGit, une archive qui se décompresse dans un dossier, sans installation) et la commande `winget install --id Git.Git -e --source winget`.
+3. Si l'installeur demande des droits que la personne n'a pas, prends l'édition portable : décompresse-la dans le dossier personnel et ajoute son dossier `cmd` à la variable `Path` du compte, comme pour Node.
+
+## Claude Code
+
+Page officielle : https://code.claude.com/docs/en/setup
+
+- Application de bureau : https://code.claude.com/docs/en/desktop
+- En ligne de commande, dans PowerShell : `irm https://claude.ai/install.ps1 | iex`. La documentation précise qu'il n'est pas nécessaire d'être administrateur.
+- Si PowerShell refuse de lancer la commande (règle de l'entreprise), n'essaie pas de la contourner : l'application de bureau suffit pour l'installation.
+
+## Obsidian (étape 5, facultatif)
+
+Page officielle : https://obsidian.md/download
+
+La page propose un installeur pour Windows. La personne le lance elle-même, puis ouvre le dossier du cerveau comme coffre.
+
+## GitHub CLI (étape 7, développeurs)
+
+Page officielle : https://cli.github.com/
+
+Vérifie `gh --version`. S'il manque, la page donne la commande d'installation pour Windows ; des archives autonomes sont aussi publiées sur la page des versions du projet.
+
+## Quand ça ne passe pas
+
+Un installeur bloqué, un proxy qui refuse un téléchargement, une règle qui interdit un outil : ne cherche pas de détour. Marque l'étape `blocked` avec la raison exacte (le message affiché), et dis à la personne à qui la transmettre dans son entreprise.

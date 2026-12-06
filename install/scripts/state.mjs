@@ -9,6 +9,7 @@ import { STEPS, STATUSES, SETTLED, NEEDS_REASON, STATUS_LABELS } from './lib/ste
 const KIT_STATE_FILE = '.install-state.json';
 const BRAIN_STATE = ['system', 'install-state.json'];
 const BRAIN_STATE_VIEW = ['system', 'install-state.md'];
+const BRAIN_REPORT = ['system', 'install-report.md'];
 
 class StateError extends Error {}
 
@@ -76,6 +77,58 @@ function renderView(state) {
     for (const [key, value] of choices) lines.push(`- ${key} : ${value}`);
   }
   lines.push('', 'Retour : [[system]]', '');
+  return lines.join('\n');
+}
+
+function renderReport(state) {
+  const today = new Date().toISOString().slice(0, 10);
+  const lines = [
+    '---',
+    'type: system',
+    `created: ${today}`,
+    `updated: ${today}`,
+    '---',
+    '',
+    "# Compte rendu de l'installation",
+    '',
+    `Installation commencée le ${state.started.slice(0, 10)}, compte rendu écrit le ${today}.`,
+    '',
+    '## Étapes',
+    '',
+    '| # | Étape | État | Note |',
+    '|---|---|---|---|',
+  ];
+  for (const step of state.steps) {
+    const title = STEPS.find((item) => item.id === step.id).title;
+    lines.push(`| ${step.id} | ${title} | ${STATUS_LABELS[step.status]} | ${(step.note || '').replace(/\|/g, '/')} |`);
+  }
+  const open = state.steps.filter((step) => step.status !== 'ok');
+  lines.push('', '## À reprendre', '');
+  if (open.length) {
+    for (const step of open) {
+      const title = STEPS.find((item) => item.id === step.id).title;
+      lines.push(`- Étape ${step.id}, ${title} : ${STATUS_LABELS[step.status]}${step.note ? ` (${step.note})` : ''}`);
+    }
+  } else {
+    lines.push('Rien : toutes les étapes sont validées.');
+  }
+  const choices = Object.entries(state.choices);
+  lines.push('', '## Choix notés', '');
+  if (choices.length) for (const [key, value] of choices) lines.push(`- ${key} : ${value}`);
+  else lines.push('Aucun.');
+  lines.push(
+    '',
+    '## Au quotidien',
+    '',
+    '- Ouvre une session dans ce dossier et parle au concierge : il lit tes notes avant de répondre.',
+    '- Pour un chantier qui dure, ouvre un cockpit avec le skill `cockpit`.',
+    '- En fin de journée, lance `end-of-day` : il écrit la note du jour et fait un commit local.',
+    '- Pour un besoin qui revient, crée un skill avec `new-skill`, ou un agent avec `new-agent`.',
+    '- Les règles de ton assistant sont dans `AGENTS.md` : change-les quand tu veux.',
+    '',
+    'Retour : [[system]]',
+    '',
+  );
   return lines.join('\n');
 }
 
@@ -166,6 +219,7 @@ function main() {
         '  set <n> <état> [--note "..."]     états : in_progress, ok, blocked, not_for_role',
         '  choice <clé> <valeur>             note un choix de la personne',
         '  move [--brain <dossier>]          déménage l\'état dans le cerveau',
+        '  report                            écrit system/install-report.md dans le cerveau',
       ]);
     }
     const home = homeDir();
@@ -189,6 +243,9 @@ function main() {
       save(located);
     } else if (command === 'move') {
       located = move(located, kit, options.brain, home);
+    } else if (command === 'report') {
+      if (located.where !== 'brain') throw new StateError("le compte rendu s'écrit dans le cerveau : lance d'abord la commande move");
+      fs.writeFileSync(path.join(located.brain, ...BRAIN_REPORT), renderReport(located.state));
     } else if (command !== 'show') {
       throw new UsageError(`commande inconnue : ${command}`);
     }

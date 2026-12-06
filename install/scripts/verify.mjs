@@ -127,17 +127,38 @@ function checkConfig(brain, home) {
   return { status: 'ok', message: 'configuration du poste écrite et à jour' };
 }
 
+function checkProfile(brain) {
+  const file = path.join(brain, 'me', 'who-i-am.md');
+  if (!isFile(file)) return { status: 'fail', message: 'me/who-i-am.md est absent' };
+  const { body } = splitFrontmatter(fs.readFileSync(file, 'utf8'));
+  const empty = [];
+  const sections = body.split(/^## /m).slice(1);
+  for (const section of sections) {
+    const [title, ...rest] = section.split(/\r?\n/);
+    const filled = rest
+      .join('\n')
+      .replace(/<!--[\s\S]*?-->/g, '')
+      .split(/\r?\n/)
+      .some((line) => line.trim() && !/^\*[^*].*\*$/.test(line.trim()));
+    if (!filled) empty.push(title.trim());
+  }
+  if (!sections.length) return { status: 'fail', message: 'me/who-i-am.md ne contient aucune section' };
+  return empty.length
+    ? { status: 'fail', message: `sections encore vides dans me/who-i-am.md : ${empty.join(', ')}`, details: empty }
+    : { status: 'ok', message: 'me/who-i-am.md est rempli' };
+}
+
 function main() {
   let options = {};
   try {
-    ({ options } = parseArgs(process.argv.slice(2), { booleans: ['json', 'help'], strings: ['brain', 'skip'] }));
+    ({ options } = parseArgs(process.argv.slice(2), { booleans: ['json', 'help', 'require-profile'], strings: ['brain', 'skip'] }));
   } catch (error) {
     if (error instanceof UsageError) return fail(error.message, { code: 2 });
     throw error;
   }
   if (options.help) {
     return printLines([
-      'Usage : node install/scripts/verify.mjs [--brain <dossier>] [--skip git,config,copies] [--json]',
+      'Usage : node install/scripts/verify.mjs [--brain <dossier>] [--skip git,config,copies] [--require-profile] [--json]',
       'Vérifie un cerveau construit. Code de sortie 0 si tout est bon, 1 sinon.',
     ]);
   }
@@ -167,6 +188,7 @@ function main() {
   if (!skip.includes('copies')) add('copies', checkCopies(brain));
   if (!skip.includes('git')) add('git', checkGit(brain, env));
   if (!skip.includes('config')) add('config', checkConfig(brain, home));
+  if (options.require_profile) add('profile', checkProfile(brain));
 
   const ok = !checks.some((check) => check.status === 'fail');
   if (options.json) printJson({ ok, brain_path: brain, skipped: skip, checks });
