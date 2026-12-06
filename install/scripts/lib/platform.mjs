@@ -87,7 +87,7 @@ export function findOnPath(name, env = process.env) {
 export function run(file, args = [], options = {}) {
   // Node refuses to spawn .cmd and .bat shims without a shell on Windows.
   const needsShell = isWindows && /\.(cmd|bat)$/i.test(file);
-  const quote = (arg) => (/[\s"&|<>^%]/.test(arg) ? `"${String(arg).replace(/"/g, '""')}"` : arg);
+  const quote = (arg) => (/[\s"&|<>^]/.test(arg) ? `"${String(arg).replace(/"/g, '""')}"` : arg);
   const result = spawnSync(needsShell ? `"${file}"` : file, needsShell ? args.map(quote) : args, {
     encoding: 'utf8',
     timeout: 20000,

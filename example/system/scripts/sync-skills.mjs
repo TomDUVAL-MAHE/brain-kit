@@ -15,6 +15,7 @@ const COPY_MARKER_TEXT =
 const BLOCK_START = '<!-- brain-kit:start -->';
 const BLOCK_END = '<!-- brain-kit:end -->';
 const PATH_TOKEN = '__BRAIN_PATH__';
+const COMPLETE_BLOCK = new RegExp(`${BLOCK_START}(?:(?!${BLOCK_START})[\\s\\S])*?${BLOCK_END}`);
 
 const TOOLS = {
   'claude-code': { configDir: '.claude', instructions: 'CLAUDE.md', skills: ['.claude', 'skills'] },
@@ -146,18 +147,24 @@ function timestamp() {
   return `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}-${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`;
 }
 
+function freeBackupDir(parent) {
+  const base = path.join(parent, timestamp());
+  let candidate = base;
+  for (let n = 2; fs.existsSync(candidate); n += 1) candidate = `${base}-${n}`;
+  return candidate;
+}
+
 function writeInstructions(tool, home, block, backupRoot, dryRun) {
   const file = path.join(home, TOOLS[tool].configDir, TOOLS[tool].instructions);
   const report = { tool, path: file, action: 'unchanged', backup: null };
   const exists = fs.existsSync(file);
   const current = exists ? fs.readFileSync(file, 'utf8') : '';
-  // Pair the end marker with the start marker just before it: a stray start marker left by hand
-  // must never make the text between it and the real block disappear.
-  const end = current.indexOf(BLOCK_END);
-  const start = end === -1 ? -1 : current.lastIndexOf(BLOCK_START, end);
+  // Only a complete block is ever replaced: a stray marker left by hand must never make
+  // the text around it disappear, nor make a new block pile up at every run.
+  const existing = COMPLETE_BLOCK.exec(current);
   let next;
-  if (start !== -1) {
-    next = current.slice(0, start) + block + current.slice(end + BLOCK_END.length);
+  if (existing) {
+    next = current.slice(0, existing.index) + block + current.slice(existing.index + existing[0].length);
   } else if (current.trim()) {
     next = `${current.replace(/\s*$/, '')}\n\n${block}\n`;
   } else {
@@ -230,7 +237,7 @@ function main() {
     const targets = [...new Set(result.tools.map((tool) => path.join(home, ...TOOLS[tool].skills)))];
     result.account = targets.map((target) => syncTarget(target, skills, options.dryRun));
     const block = instructionsBlock();
-    const backupRoot = path.join(home, '.brain-kit', 'backups', timestamp());
+    const backupRoot = freeBackupDir(path.join(home, '.brain-kit', 'backups'));
     result.instructions = result.tools.map((tool) => writeInstructions(tool, home, block, backupRoot, options.dryRun));
   }
   result.conflicts = [...result.project, ...result.account].flatMap((report) =>

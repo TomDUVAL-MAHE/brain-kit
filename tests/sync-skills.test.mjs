@@ -187,3 +187,58 @@ test('sync never drops text when a stray start marker was left in the account in
     sandbox.cleanup();
   }
 });
+
+const START = '<!-- brain-kit:start -->';
+const END = '<!-- brain-kit:end -->';
+const MARKER_STATES = {
+  'an empty file': '',
+  'a stray end marker': `Rule A.\n${END}\nRule B.\n`,
+  'a stray end marker before a real block': `Rule A.\n${END}\nRule B.\n${START}\nold\n${END}\nRule C.\n`,
+  'a stray start marker before a real block': `Rule A.\n${START}\nRule B.\n${START}\nold\n${END}\nRule C.\n`,
+  'two complete blocks': `Rule A.\n${START}\nold\n${END}\nRule B.\n${START}\nolder\n${END}\nRule C.\n`,
+};
+
+for (const [label, initial] of Object.entries(MARKER_STATES)) {
+  test(`sync keeps every line of the person and settles after one run with ${label}`, () => {
+    const sandbox = makeSandbox();
+    try {
+      const brain = builtBrain(sandbox);
+      const file = path.join(sandbox.home, '.claude', 'CLAUDE.md');
+      fs.mkdirSync(path.dirname(file));
+      fs.writeFileSync(file, initial);
+      sync(sandbox, brain);
+      const afterFirst = fs.readFileSync(file, 'utf8');
+      assert.equal(sync(sandbox, brain).json.instructions[0].action, 'unchanged');
+      assert.equal(fs.readFileSync(file, 'utf8'), afterFirst);
+
+      fs.appendFileSync(path.join(brain, 'system', 'account-instructions.md'), '\n- Une règle de plus.\n');
+      sync(sandbox, brain);
+      const text = fs.readFileSync(file, 'utf8');
+      for (const line of initial.split('\n').filter((item) => item.startsWith('Rule'))) {
+        assert.ok(text.includes(line), `lost: ${line}`);
+      }
+      assert.equal(text.match(/Une règle de plus\./g).length, 1);
+      assert.equal(text.split(START).length, afterFirst.split(START).length);
+      assert.equal(text.split(END).length, afterFirst.split(END).length);
+    } finally {
+      sandbox.cleanup();
+    }
+  });
+}
+
+test('two syncs in the same second keep the backup of the original file', () => {
+  const sandbox = makeSandbox();
+  try {
+    const brain = builtBrain(sandbox);
+    const file = path.join(sandbox.home, '.claude', 'CLAUDE.md');
+    fs.mkdirSync(path.dirname(file));
+    fs.writeFileSync(file, 'Original rules.\n');
+    const first = sync(sandbox, brain).json.instructions[0].backup;
+    fs.appendFileSync(path.join(brain, 'system', 'account-instructions.md'), '\n- Une règle de plus.\n');
+    const second = sync(sandbox, brain).json.instructions[0].backup;
+    assert.notEqual(first, second);
+    assert.equal(fs.readFileSync(first, 'utf8'), 'Original rules.\n');
+  } finally {
+    sandbox.cleanup();
+  }
+});
