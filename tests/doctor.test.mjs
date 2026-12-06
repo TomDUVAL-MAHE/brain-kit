@@ -108,3 +108,24 @@ test('doctor rejects an unknown option with exit code 2', () => {
   assert.equal(status, 2);
   assert.match(stderr, /option inconnue/);
 });
+
+test('doctor reads the version of a tool installed as a script shim in a folder with a space', () => {
+  const sandbox = makeSandbox();
+  try {
+    const bin = path.join(sandbox.root, 'tools dir');
+    fs.mkdirSync(bin);
+    if (process.platform === 'win32') {
+      fs.writeFileSync(path.join(bin, 'copilot.cmd'), '@echo off\r\necho 9.9.9\r\n');
+    } else {
+      fs.writeFileSync(path.join(bin, 'copilot'), '#!/bin/sh\necho 9.9.9\n', { mode: 0o755 });
+    }
+    const pathKey = Object.keys(sandbox.env).find((key) => key.toLowerCase() === 'path') || 'PATH';
+    const env = { ...sandbox.env, [pathKey]: bin + path.delimiter + sandbox.env[pathKey] };
+    const { status, json } = runJson(scripts.doctor, ['--no-repos'], { env });
+    assert.equal(status, 0);
+    assert.equal(json.tools.copilot.found, true);
+    assert.equal(json.tools.copilot.version, '9.9.9');
+  } finally {
+    sandbox.cleanup();
+  }
+});

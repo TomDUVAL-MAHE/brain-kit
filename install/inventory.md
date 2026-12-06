@@ -2,6 +2,8 @@
 
 L'inventaire est fait par `node install/scripts/doctor.mjs`, en lecture seule. Sa sortie est montrée à la personne avant toute écriture. Tu ne complètes pas l'inventaire par des commandes à toi.
 
+Une précision : pour connaître la version d'un outil, `doctor` lance sa commande `--version`. Le script lui-même n'écrit rien, mais un outil interrogé peut créer ses propres dossiers de travail dans le dossier personnel, comme il le fait à chaque lancement.
+
 ## Ce qui est lu
 
 | Quoi | Comment | Pourquoi |

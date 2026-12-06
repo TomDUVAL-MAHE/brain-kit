@@ -10,7 +10,7 @@ Read-only check of the machine. Runs on its own, outside any AI session.
 node install/scripts/doctor.mjs [--json] [--no-repos] [--target <folder>]
 ```
 
-Reports the system, the shell, the versions of Node, git, the AI tools and `gh`, whether Obsidian and the AI configuration folders exist, synced folders, write access to the home folder, the global git identity, memory, free disk space, and code repositories found in the usual code folders. `--target` checks a destination for the brain. Exit code 0 when nothing blocks, 1 otherwise, 2 on a usage error. It never opens personal documents, browsers or mail, and never reads the content of an AI configuration file.
+Reports the system, the shell, the versions of Node, git, the AI tools and `gh`, whether Obsidian and the AI configuration folders exist, synced folders, write access to the home folder, the global git identity, memory, free disk space, and code repositories found in the usual code folders. `--target` checks a destination for the brain. Exit code 0 when nothing blocks, 1 otherwise, 2 on a usage error. It never opens personal documents, browsers or mail, and never reads the content of an AI configuration file. The script writes nothing itself, but it asks each tool for its version (`<tool> --version`), and a tool may create its own working folders in the home folder when it is launched.
 
 ## `install/scripts/build-brain.mjs`
 
