@@ -152,11 +152,11 @@ Les étapes 1 à 4 et l'étape 8 font le cerveau : fais-les en priorité, dans l
 **But.** L'installation est finie, le compte rendu est dans le cerveau, la personne sait quoi faire demain.
 
 **Ce que tu fais.**
-1. Écris le compte rendu : `node install/scripts/state.mjs report`. Il crée `system/install-report.md` dans le cerveau.
-2. Valide le tout dans git, depuis le cerveau : `git add -A` puis `git commit -m "Fin de l'installation"`.
-3. Explique le quotidien, en cinq points : parler au concierge dans une session ouverte sur le cerveau ; ouvrir un cockpit pour un chantier (skill `cockpit`) ; finir la journée avec `end-of-day` ; créer un skill ou un agent (`new-skill`, `new-agent`) ; changer les règles dans `AGENTS.md`.
-4. Demande à la personne d'ouvrir une nouvelle session dans le dossier du cerveau, hors du kit, et de demander « qui suis-je ? ». La réponse doit venir de `me/who-i-am.md`.
-5. Marque `state.mjs set 11 ok`.
+1. Explique le quotidien, en cinq points : parler au concierge dans une session ouverte sur le cerveau ; ouvrir un cockpit pour un chantier (skill `cockpit`) ; finir la journée avec `end-of-day` ; créer un skill ou un agent (`new-skill`, `new-agent`) ; changer les règles dans `AGENTS.md`.
+2. Demande à la personne d'ouvrir une nouvelle session dans le dossier du cerveau, hors du kit, et de demander « qui suis-je ? ». La réponse doit venir de `me/who-i-am.md`.
+3. Quand c'est bon : `node install/scripts/state.mjs set 11 ok`.
+4. Écris le compte rendu : `node install/scripts/state.mjs report`. Il crée `system/install-report.md` dans le cerveau.
+5. Valide le tout dans git, depuis le dossier du cerveau, en dernier : `git add -A` puis `git commit -m "Fin de l'installation"`.
 6. Alors seulement, propose de retirer le dossier du kit : le cerveau se suffit à lui-même. C'est la personne qui supprime le dossier, quand elle veut.
 
-**Critère.** `system/install-report.md` existe, le commit est fait, et « qui suis-je ? » a répondu dans une session ouverte hors du kit.
+**Critère.** « Qui suis-je ? » a répondu dans une session ouverte hors du kit, `system/install-report.md` existe, et `node install/scripts/verify.mjs` affiche un dépôt git sans changement en attente.
