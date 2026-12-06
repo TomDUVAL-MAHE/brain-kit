@@ -2,6 +2,8 @@ name: CI
 
 on:
   push:
+    branches: [main, v0.1]
+  pull_request:
   workflow_dispatch:
 
 jobs:
