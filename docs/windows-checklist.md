@@ -1,0 +1,142 @@
+# Windows checklist
+
+The scripts are tested on `windows-latest` in CI, but CI is not a real workstation: no OneDrive, no company policy, no desktop app. This checklist is what to run on a real Windows machine, and what you should see. Run it in PowerShell, from the unzipped kit folder. The sample outputs below are written by hand to show the shape; yours will differ in versions and paths.
+
+In parts 1 to 4 the kit's scripts write nothing outside a temporary folder. Part 3 asks each installed tool for its version, and a tool may create its own working folders when it is launched.
+
+## 1. Prerequisites
+
+```powershell
+node --version
+git --version
+```
+
+Expected: Node 20 or later, and any git version. If one is missing, follow `install/os/windows.md`.
+
+## 2. Test suite
+
+```powershell
+npm test
+```
+
+Expected, at the end of the output:
+
+```
+# pass <number of tests>
+# fail 0
+```
+
+Any `not ok` line is a finding: copy the whole block for that test.
+
+## 3. Machine check
+
+```powershell
+node install/scripts/doctor.mjs
+echo $LASTEXITCODE
+```
+
+Expected: exit code `0` and a report shaped like this.
+
+```
+Contrôle du poste (lecture seule)
+
+Système : win32 10.0.22631 (x64)
+Shell : C:\WINDOWS\system32\cmd.exe
+Dossier personnel : C:\Users\<you>
+
+[ok] Node 22.11.0
+[ok] git version 2.47.0.windows.1
+[ok] identité git : <name> <email>
+[ok] le dossier personnel est inscriptible
+[ok] mémoire du poste : 16 Go
+[info] dossiers synchronisés à éviter : C:\Users\<you>\OneDrive
+...
+Résultat : le poste est prêt.
+```
+
+Check by eye:
+
+- OneDrive appears under "dossiers synchronisés à éviter" if the machine uses it.
+- The `claude` line says either the version or that the command is not in the PATH (normal with the desktop app only).
+- No personal file name appears anywhere in the report.
+
+Then check that a synced destination is refused:
+
+```powershell
+node install/scripts/doctor.mjs --target "$env:OneDrive\second-brain"
+echo $LASTEXITCODE
+```
+
+Expected: a `[bloquant]` line that says the location is in a synced folder, and exit code `1`. Skip this if the machine has no OneDrive.
+
+## 4. Full chain in a throwaway home folder
+
+This redirects the home folder for the current PowerShell window only, so the real `.claude` folder and the real configuration are not touched.
+
+```powershell
+$sandbox = Join-Path $env:TEMP "brain-kit-check"
+New-Item -ItemType Directory -Force "$sandbox\.claude" | Out-Null
+$env:USERPROFILE = $sandbox
+
+node install/scripts/doctor.mjs --target "$sandbox\Mon cerveau"
+node install/scripts/build-brain.mjs --name "Mon cerveau" --pack developer --git-name "Test Person" --git-email "test.person@example.com"
+node install/scripts/sync-skills.mjs
+node install/scripts/apply-settings.mjs
+node install/scripts/verify.mjs
+echo $LASTEXITCODE
+```
+
+Expected:
+
+- `build-brain` prints `Cerveau créé : <sandbox>\Mon cerveau`, the pack, a file count and a short commit id.
+- `sync-skills` lists the twelve skills, three target folders with `copiés : 12` or `inchangés : 12`, and `CLAUDE.md : créé`.
+- `verify` ends with `Résultat : le cerveau est conforme.` and the exit code is `0`.
+
+Look at what was written:
+
+```powershell
+Get-Content "$sandbox\.brain-kit\config.json"
+Get-Content "$sandbox\.claude\CLAUDE.md"
+git -C "$sandbox\Mon cerveau" log --oneline
+Get-ChildItem "$sandbox\Mon cerveau" -Force
+```
+
+Expected: a `config.json` with `version` and `brain_path` only; a `CLAUDE.md` that holds one block between `<!-- brain-kit:start -->` and `<!-- brain-kit:end -->` with the brain path; one commit; the folders `me`, `projects`, `people`, `journal`, `knowledge`, `templates`, `system`, plus `.claude`, `.agents`, `.github` and `.git`.
+
+Close this PowerShell window when done (the redirection ends with it), then delete the folder from a new window:
+
+```powershell
+Remove-Item -Recurse -Force (Join-Path $env:TEMP "brain-kit-check")
+```
+
+## 5. Installation led by the agent
+
+This is the real thing and it writes to the real home folder: do it on a machine where that is wanted.
+
+1. Open the kit folder in the Claude desktop app (Code tab) or in Claude Code.
+2. Say: `installe mon second cerveau`.
+3. Follow the eleven steps.
+
+What to watch for and note:
+
+| Step | What should happen | Note if |
+|---|---|---|
+| 1 | The agent announces eleven steps and asks about terminal and git comfort | it starts writing before asking |
+| 2 | It shows the `doctor` report before anything else | a command fails with a path or quoting error |
+| 3 | It proposes `C:\Users\<you>\second-brain` and refuses a OneDrive folder | it accepts a synced folder |
+| 4 | `build-brain`, `sync-skills`, `state move`, `verify` run without error | any of them fails; copy the message |
+| 5 | Obsidian is offered, not imposed | |
+| 6 | Settings are shown before being written | |
+| 7 | Connectors: note which ones the company allows | a connector is blocked by policy |
+| 8 | One question at a time, then `me\who-i-am.md` is written | |
+| 9 | A first usage report is shown; the plugin is offered and can be refused | |
+| 10 | The tests of `install/tests.md` | which tests fail |
+| 11 | `system\install-report.md` exists; "qui suis-je ?" answers in a new session opened on the brain | |
+
+## What to send back
+
+- The failing test blocks from part 2, if any.
+- The exit codes of parts 3 and 4.
+- The exact message of any script that failed, with the command that was run.
+
+The `doctor` report holds machine paths and the git identity: share it privately, never in a public issue.

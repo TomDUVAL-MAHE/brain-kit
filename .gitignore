@@ -1,0 +1,5 @@
+node_modules/
+.install-state.json
+.DS_Store
+Thumbs.db
+company.md

@@ -1,0 +1,16 @@
+{
+  "model": "claude-opus-5-5",
+  "effortLevel": "medium",
+  "permissions": {
+    "allow": [
+      "Read(./**)",
+      "Bash(git status *)",
+      "Bash(git diff *)",
+      "Bash(git log *)",
+      "Bash(git add *)",
+      "Bash(git commit *)",
+      "Bash(node system/scripts/sync-skills.mjs --project-only *)",
+      "Bash(node system/scripts/usage.mjs *)"
+    ]
+  }
+}

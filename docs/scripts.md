@@ -1,0 +1,64 @@
+# Script reference
+
+All scripts are ES modules for Node 20 or later, without dependencies. Each one accepts `--help` and `--json`. Human output is in French because the person installing reads it; JSON keys are in English.
+
+## `install/scripts/doctor.mjs`
+
+Read-only check of the machine. Runs on its own, outside any AI session.
+
+```
+node install/scripts/doctor.mjs [--json] [--no-repos] [--target <folder>]
+```
+
+Reports the system, the shell, the versions of Node, git, the AI tools and `gh`, whether Obsidian and the AI configuration folders exist, synced folders, write access to the home folder, the global git identity, memory, free disk space, and code repositories found in the usual code folders. `--target` checks a destination for the brain. Exit code 0 when nothing blocks, 1 otherwise, 2 on a usage error. It never opens personal documents, browsers or mail, and never reads the content of an AI configuration file. The script writes nothing itself, but it asks each tool for its version (`<tool> --version`), and a tool may create its own working folders in the home folder when it is launched.
+
+## `install/scripts/build-brain.mjs`
+
+```
+node install/scripts/build-brain.mjs --name <name> --pack <developer|designer|product>
+    [--parent <folder>] [--git-name <name>] [--git-email <email>] [--replace-config] [--date YYYY-MM-DD] [--json]
+```
+
+Creates `<parent>/<name>` (the home folder by default) from `brain/`, the role pack and the Copilot instruction file, replaces the build tokens, writes `system/brain.json`, generates the skill copies, initialises git and makes the first commit, then writes `~/.brain-kit/config.json`. It refuses a non-empty destination, a synced folder, a destination inside the kit or inside a git repository, an invalid name, and a machine where another brain is already declared (unless `--replace-config`). When no global git identity exists it needs `--git-name` and `--git-email` and sets them in the brain repository only. A failed build removes what it wrote. `--as-example` builds without git and without the machine config; it exists only to rebuild `example/`.
+
+## `install/scripts/sync-skills.mjs`
+
+Launcher for `system/scripts/sync-skills.mjs` inside the brain (`--brain <folder>`, or the brain declared in the machine config). Other options are passed through.
+
+```
+node system/scripts/sync-skills.mjs [--project-only] [--tools claude-code,copilot,codex] [--dry-run] [--json]
+```
+
+Copies `system/skills/` to `.claude/skills/` and `.agents/skills/` in the brain, then, unless `--project-only`, to the account-level skill folders of the tools present, and writes a marked block into each tool's account instruction file. An existing instruction file is backed up under `~/.brain-kit/backups/<timestamp>/` and only the marked block is added or replaced. A skill folder the script did not write (no `.brain-kit-copy` marker) is never overwritten; it is reported as a conflict.
+
+## `install/scripts/apply-settings.mjs`
+
+```
+node install/scripts/apply-settings.mjs [--brain <folder>] [--show] [--force] [--json]
+```
+
+Copies `tool-layers/claude-code/settings.json` to `.claude/settings.json` in the brain. `--show` prints the proposal and writes nothing. The proposal allows the skill copy inside the brain only (`--project-only`); syncing to the account keeps asking for confirmation. An existing, different file is kept unless `--force`, which saves it next to the new one.
+
+## `install/scripts/verify.mjs`
+
+```
+node install/scripts/verify.mjs [--brain <folder>] [--skip git,config,copies] [--require-profile] [--json]
+```
+
+Checks a built brain: expected files, no build token left, no broken internal link, frontmatter on every note, skill format, skill copies identical to their source, a git repository with a commit and `system/telemetry/` ignored, and the machine config pointing at this brain. `--require-profile` also checks that every section of `me/who-i-am.md` is filled in. Exit code 0 when every check passes, 1 otherwise.
+
+## `install/scripts/state.mjs`
+
+```
+node install/scripts/state.mjs init | show | set <n> <status> [--note "..."] | choice <key> <value> | move [--brain <folder>] | report
+```
+
+Keeps the installation state: eleven steps, each `todo`, `in_progress`, `ok`, `blocked` or `not_for_role`. A step cannot start while an earlier one is unsettled; `blocked` and `not_for_role` need a reason. The state starts in `.install-state.json` in the kit folder, then `move` puts it in `system/install-state.json` in the brain (with a generated `install-state.md` view), because the kit is removed at the end. `report` writes `system/install-report.md`. The state never holds an absolute path.
+
+## `brain/system/scripts/usage.mjs`
+
+```
+node system/scripts/usage.mjs [--days <n>] [--json]
+```
+
+On-demand usage summary read from the Claude Code session logs on the machine (`~/.claude/projects/`, or `CLAUDE_CONFIG_DIR`): sessions, prompts, tokens per model, tool calls and errors, skills launched, per day and per working folder. No hook, nothing sent, no prompt text in the output. The log format is not a documented contract, so every field is read defensively. When the telemetry plugin is enabled the script computes nothing and says so.

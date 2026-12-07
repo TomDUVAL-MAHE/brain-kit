@@ -1,0 +1,162 @@
+# Les onze étapes de l'installation
+
+Chaque étape a un but, ce que tu fais, les scripts à lancer, un critère vérifiable et ce qu'il faut faire si elle bloque. Tu notes le résultat avec `node install/scripts/state.mjs set <n> <état>` : `ok`, `blocked --note "raison"` ou `not_for_role --note "raison"`. Passe l'étape à `in_progress` quand tu la commences.
+
+Toutes les commandes se lancent depuis le dossier du kit. Avant la toute première : vérifie que `node --version` répond avec une version 20 ou plus. Sinon, ouvre la fiche du système dans `install/os/`, partie « Node », avant d'aller plus loin : sans Node, aucun script ne tourne et l'état ne peut pas être écrit.
+
+## Si la séance doit s'arrêter
+
+Les étapes 1 à 4 et l'étape 8 font le cerveau : fais-les en priorité, dans l'ordre. Les étapes 5, 6, 7 et 9 peuvent être marquées `blocked` avec la raison « à reprendre » et reprises à la session suivante. L'étape 10 peut se faire en deux fois. L'étape 11 ne se fait que quand tout le reste est réglé.
+
+## Étape 1 : Accueil
+
+**But.** La personne sait ce qui va se passer et donne son accord.
+
+**Ce que tu fais.**
+1. Lance `node install/scripts/state.mjs init`.
+2. Présente-toi en deux phrases. Annonce les onze étapes par leur nom.
+3. Dis ce que tu vas lire sur le poste à l'étape 2, et ce que tu ne liras jamais (résume `install/inventory.md`).
+4. Demande : « Tu es à l'aise avec le terminal et git, ou tu préfères que je lance les commandes et que je t'explique ? » Note la réponse : `node install/scripts/state.mjs choice comfort guided` ou `choice comfort autonomous`.
+5. Demande l'accord pour commencer.
+
+**Mode guidé** : tu lances chaque commande toi-même et tu dis en une phrase ce qu'elle fait. **Mode autonome** : tu donnes la commande, la personne peut la lancer elle-même et te coller le résultat.
+
+**Critère.** L'état existe, le choix `comfort` est noté, la personne a dit oui. Puis `state.mjs set 1 ok`.
+
+## Étape 2 : Inventaire du poste
+
+**But.** Savoir sur quoi on installe, sans rien écrire.
+
+**Ce que tu fais.**
+1. Lance `node install/scripts/doctor.mjs` et montre sa sortie telle quelle. C'est une lecture seule.
+2. Explique chaque ligne `[attention]` ou `[bloquant]` en une phrase.
+3. S'il manque git, ou si Node est trop ancien : suis la fiche du système dans `install/os/`, puis relance `doctor`.
+4. Demande s'il y a des dépôts de code ailleurs que dans les dossiers repérés. Tu n'iras pas les chercher toi-même.
+
+**Critère.** `doctor` sort avec le code 0 (« le poste est prêt ») et la personne a vu l'inventaire. Puis `state.mjs set 2 ok`.
+
+**Si ça bloque.** Si git ou Node ne peuvent pas être installés sur ce poste (droits, règle de l'entreprise), marque `blocked` avec la raison exacte. Sans git, l'étape 4 ne pourra pas se faire : dis-le clairement et arrête la séance ici.
+
+## Étape 3 : Choix
+
+**But.** Trois décisions : le métier, le nom du cerveau, son emplacement.
+
+**Ce que tu fais.**
+1. Métier : `developer`, `designer` ou `product`. Explique que le métier ajoute quelques notes et gabarits au socle, rien de plus.
+2. Nom du cerveau : c'est le nom du dossier. Propose `second-brain`. Pas de caractère spécial.
+3. Emplacement : propose le dossier personnel (la ligne « Dossier personnel » de `doctor`). La personne peut choisir un autre dossier, hors de tout dossier synchronisé (OneDrive, iCloud, Dropbox) et hors d'un dépôt de code.
+4. Vérifie l'emplacement : `node install/scripts/doctor.mjs --target "<dossier parent>/<nom>"`. S'il est refusé, lis la raison et propose un autre endroit.
+5. Note les choix : `state.mjs choice pack <métier>` et `state.mjs choice brain_name <nom>`. Le chemin ne se note pas dans l'état.
+6. Dis que l'assistant du cerveau s'appelle « le concierge » par défaut, et que la personne pourra changer son nom et son ton plus tard dans `AGENTS.md`.
+
+**Critère.** `doctor --target` sort avec le code 0, et les deux choix sont dans l'état. Puis `state.mjs set 3 ok`.
+
+## Étape 4 : Construction
+
+**But.** Le cerveau existe, dans git, avec ses skills, et le poste sait où il est.
+
+**Ce que tu fais.**
+1. Annonce ce qui va être écrit : le dossier du cerveau, un fichier `config.json` dans le dossier `.brain-kit` du dossier personnel, puis les copies de skills et un bloc dans le fichier d'instructions du compte de chaque outil d'IA présent.
+2. Construis : `node install/scripts/build-brain.mjs --name "<nom>" --pack <métier>`, avec `--parent "<dossier>"` si l'emplacement n'est pas le dossier personnel. Si le script répond que l'identité git est absente, demande à la personne son nom et son adresse de travail et relance avec `--git-name "<nom>" --git-email "<adresse>"` : l'identité est réglée dans le cerveau seulement.
+3. Montre ce que la copie au niveau du compte va toucher : `node install/scripts/sync-skills.mjs --dry-run`. Si un fichier d'instructions existe déjà, dis qu'il sera sauvegardé dans `.brain-kit/backups` et que seul un bloc délimité lui sera ajouté.
+4. Avec l'accord de la personne : `node install/scripts/sync-skills.mjs`. Si elle refuse de toucher à son compte : `node install/scripts/sync-skills.mjs --project-only`, et note-le.
+5. Déménage l'état dans le cerveau : `node install/scripts/state.mjs move`.
+6. Vérifie : `node install/scripts/verify.mjs`.
+7. Ouvre `AGENTS.md` du cerveau et cite une de ses règles à la personne, mot pour mot, pour lui montrer d'où viendront les réponses.
+
+**Critère.** `verify` sort avec le code 0 et tu as cité une règle lue dans le fichier. Puis `state.mjs set 4 ok`.
+
+**Si ça bloque.** Si `sync-skills` signale un skill « non écrasé », explique qu'un skill du même nom existait déjà dans le compte et qu'il a été laissé tel quel. Ce n'est pas un blocage.
+
+## Étape 5 : Lecteur de notes
+
+**But.** La personne peut lire et parcourir son cerveau hors de l'assistant.
+
+**Ce que tu fais.**
+1. Propose Obsidian : un lecteur de Markdown qui affiche les liens entre les notes. Ce n'est pas obligatoire : n'importe quel lecteur ou éditeur de Markdown convient.
+2. Si elle veut Obsidian et qu'il n'est pas installé : suis la partie « Obsidian » de la fiche du système. Puis elle ouvre le dossier du cerveau comme coffre (dans Obsidian : « Open folder as vault », ou son équivalent en français).
+3. Sinon, elle ouvre `Home.md` dans le lecteur de son choix.
+4. Note le choix : `state.mjs choice reader obsidian` ou `choice reader other`.
+
+**Critère.** La personne confirme qu'elle voit `Home.md` et qu'elle peut ouvrir une note liée. Puis `state.mjs set 5 ok`.
+
+**Si ça bloque.** Si rien ne peut être installé, la lecture dans l'éditeur déjà présent suffit : l'étape est `ok` avec le choix `other`.
+
+## Étape 6 : Réglages de l'outil
+
+**But.** L'outil d'IA est réglé au minimum utile, avec l'accord de la personne.
+
+**Ce que tu fais.**
+1. Lis `install/tools/claude-code.md` (ou la fiche de l'outil utilisé).
+2. Montre les réglages proposés pour le cerveau : `node install/scripts/apply-settings.mjs --show`. Explique-les : lecture libre des notes, git local, la copie des skills à l'intérieur du cerveau, le relevé d'usage, et le modèle Opus 5.5 en effort moyen. Ce qui écrit dans le compte continue de demander une confirmation. Rien n'autorise un mode sans confirmation.
+3. Avec son accord : `node install/scripts/apply-settings.mjs`. En cas de refus, note-le : `state.mjs choice tool_settings refused`.
+4. Présente le plugin `i-have-adhd` (dépôt `ayghri/i-have-adhd`, licence MIT) : il rend les réponses plus courtes et plus faciles à suivre. C'est un exemple de ce qu'on trouve ailleurs : des skills et des plugins publiés par d'autres, à relire avant de les installer, ou les siens, créés avec le skill `new-skill`. S'il l'intéresse, suis la partie « Plugins » de la fiche de l'outil. Note `state.mjs choice adhd_plugin accepted` ou `refused`.
+
+**Critère.** Le fichier `.claude/settings.json` existe dans le cerveau, ou le refus est noté ; le choix du plugin est noté. Puis `state.mjs set 6 ok`.
+
+## Étape 7 : Connecteurs, outils et doc d'équipe
+
+**But.** L'assistant peut lire les outils de travail de la personne, et sait où est la documentation de l'équipe.
+
+**Ce que tu fais.**
+1. Cherche un fichier `company.md` à la racine du kit, puis dans le dossier qui contient le kit. S'il existe, lis-le : il décrit les connecteurs, la documentation interne et les outils de l'entreprise. Suis-le en priorité.
+2. Propose les connecteurs du métier, seulement ceux que la personne utilise :
+   - développeur : GitHub, et Jira si l'équipe s'en sert ;
+   - produit : Jira ;
+   - designer : Figma. Un développeur front peut aussi vouloir Figma.
+3. Pour chaque connecteur choisi, suis la partie « Connecteurs » de la fiche de l'outil : le connecteur de l'application quand il existe, un fichier `.mcp.json` sinon. Jamais de jeton écrit en clair dans un fichier.
+4. Pour chaque connecteur branché, fais un appel en lecture simple (lister, lire un élément) et montre le résultat. Rappelle la règle : lecture libre, écriture seulement après confirmation.
+5. Remplis `system/sources.md` du cerveau avec la personne : la documentation de l'équipe, les outils branchés, les dépôts de code. Aucun secret.
+6. Vérifie les autres outils utiles : `gh` pour un développeur (voir la fiche du système).
+
+**Critère.** Un appel en lecture a répondu pour chaque connecteur choisi, et `system/sources.md` a au moins une ligne remplie, ou dit qu'il n'y a aucune source pour l'instant. Puis `state.mjs set 7 ok`.
+
+**Si ça bloque.** Un connecteur refusé par l'entreprise, ou un compte qui manque : `blocked` avec la raison. Si la personne n'utilise aucun de ces outils : `not_for_role` avec la raison.
+
+## Étape 8 : Qui je suis
+
+**But.** Le cerveau sait qui est la personne.
+
+**Ce que tu fais.**
+1. Rappelle les données interdites : aucune donnée nominative de patient ou de client, aucun secret, rien de privé sur les collègues.
+2. Mène l'entretien de `install/interview.md`, une question à la fois.
+3. Écris `me/who-i-am.md` dans le cerveau, puis `me/goals.md` et `me/how-i-work.md` si la personne a répondu à leurs questions. Retire les lignes d'aide en italique des sections remplies.
+4. Montre le résultat et demande à la personne de le relire. Corrige ce qu'elle veut.
+
+**Critère.** `node install/scripts/verify.mjs --require-profile` sort avec le code 0 (les cinq sections de `who-i-am.md` sont remplies) et la personne a validé le texte. Puis `state.mjs set 8 ok`.
+
+## Étape 9 : Suivi d'usage
+
+**But.** La personne sait voir son propre usage de l'assistant, et décide si elle veut le plugin de télémétrie.
+
+**Ce que tu fais.**
+1. Explique le relevé local : le skill `my-usage` lit, à la demande, les journaux de session que l'outil garde déjà sur le poste. Aucun envoi, aucun programme en arrière-plan.
+2. Montre un premier relevé : `node "<cerveau>/system/scripts/usage.mjs"`. S'il n'y a encore presque rien, c'est normal.
+3. Présente le plugin de télémétrie, facultatif : le dépôt `TomDUVAL-MAHE/telemetry-brain-kit`. Il relève l'usage automatiquement, session par session, et garde tout sur le poste. Lis son README avec la personne pour dire exactement ce qu'il relève, où ça reste et comment l'arrêter.
+4. Si elle l'accepte : installe-le en suivant la partie « Plugins » de la fiche de l'outil et la ligne d'installation de son README. Note `state.mjs choice telemetry_plugin accepted`. Si elle refuse : `choice telemetry_plugin refused`, sans insister. Le relevé local reste disponible dans les deux cas.
+5. Demande si elle accepte de montrer son relevé à la personne qui l'accompagne pendant l'installation. Note `state.mjs choice usage_sharing accepted` ou `refused`.
+6. Propose la revue de la semaine : le skill `weekly-review`, lancé à la main, ou par une tâche planifiée de l'application (voir la fiche de l'outil). Note `state.mjs choice weekly_review scheduled`, `manual` ou `refused`.
+
+**Critère.** Un relevé s'est affiché, et les choix `telemetry_plugin` et `usage_sharing` sont notés. Si le plugin est accepté, le fichier `telemetry.json` existe dans le dossier `.brain-kit` du dossier personnel. Puis `state.mjs set 9 ok`.
+
+## Étape 10 : Tests
+
+**But.** La personne a vu son cerveau marcher, de ses propres mains.
+
+**Ce que tu fais.** Fais passer les tests de `install/tests.md`, un par un. Pour chacun : la personne fait le geste, tu vérifies le fichier produit, elle confirme, et tu dis en une phrase ce que le test vient de prouver. Les tests se font dans une session ouverte sur le cerveau, pas dans le kit : garde cette session du kit pour noter les résultats.
+
+**Critère.** Chaque test est passé, ou noté comme non fait avec sa raison dans la note de l'étape : `state.mjs set 10 ok --note "tests 1 à 8 passés"`.
+
+## Étape 11 : Clôture
+
+**But.** L'installation est finie, le compte rendu est dans le cerveau, la personne sait quoi faire demain.
+
+**Ce que tu fais.**
+1. Explique le quotidien, en cinq points : parler au concierge dans une session ouverte sur le cerveau ; ouvrir un cockpit pour un chantier (skill `cockpit`) ; finir la journée avec `end-of-day` ; créer un skill ou un agent (`new-skill`, `new-agent`) ; changer les règles dans `AGENTS.md`.
+2. Demande à la personne d'ouvrir une nouvelle session dans le dossier du cerveau, hors du kit, et de demander « qui suis-je ? ». La réponse doit venir de `me/who-i-am.md`.
+3. Quand c'est bon : `node install/scripts/state.mjs set 11 ok`.
+4. Écris le compte rendu : `node install/scripts/state.mjs report`. Il crée `system/install-report.md` dans le cerveau.
+5. Valide le tout dans git, depuis le dossier du cerveau, en dernier : `git add -A` puis `git commit -m "Fin de l'installation"`.
+6. Alors seulement, propose de retirer le dossier du kit : le cerveau se suffit à lui-même. C'est la personne qui supprime le dossier, quand elle veut.
+
+**Critère.** « Qui suis-je ? » a répondu dans une session ouverte hors du kit, `system/install-report.md` existe, et `node install/scripts/verify.mjs` affiche un dépôt git sans changement en attente.

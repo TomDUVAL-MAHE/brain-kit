@@ -1,1 +1,76 @@
 # brain-kit
+
+Un second cerveau à installer sur ton poste : un dossier de notes et de règles en Markdown, que ton assistant d'IA lit pour savoir qui tu es, sur quoi tu travailles et comment tu veux qu'il t'aide.
+
+Le kit contient deux choses : le gabarit du cerveau, et un agent d'installation qui mène la discussion avec toi, étape par étape, jusqu'à un cerveau qui marche. Une fois installé, le cerveau est à toi et se suffit à lui-même : tu retires le kit.
+
+## Installer
+
+Il te faut l'application Claude (ou Claude Code), git, et Node 20 ou plus. S'il manque git ou Node, l'agent te guide.
+
+1. Télécharge le kit : bouton **Code**, puis **Download ZIP**, sur la page du dépôt. Décompresse-le où tu veux.
+2. Ouvre le dossier décompressé dans l'application Claude (onglet Code) ou dans Claude Code.
+3. Dis : **« installe mon second cerveau »**.
+
+L'agent fait le reste avec toi, en onze étapes : accueil, inventaire du poste, choix (ton métier, le nom du cerveau, son emplacement), construction, lecteur de notes, réglages de l'outil, connecteurs, entretien « qui je suis », suivi d'usage, tests, clôture. Si tu t'arrêtes en route, rouvre le dossier et dis « reprends l'installation ».
+
+Le kit marche sous Windows, macOS et Linux, pour trois métiers : développeur, designer, produit.
+
+## Ce que tu obtiens
+
+```
+second-brain/                 le nom et l'emplacement sont à toi
+├── AGENTS.md                 les règles de ton assistant, modifiables
+├── Home.md                   la note d'accueil
+├── me/                       qui tu es, tes objectifs, ta façon de travailler
+├── projects/                 tes projets, et un cockpit par chantier en cours
+├── people/                   les personnes avec qui tu travailles
+├── journal/                  une note par jour, tes réunions
+├── knowledge/                ta veille et ta boîte de réception
+├── templates/                la forme de chaque type de note
+└── system/                   tes skills, tes sources externes, deux scripts
+```
+
+Douze skills sont livrés : `capture`, `search`, `update-person`, `meeting-notes`, `end-of-day`, `cockpit`, `write-like-me`, `new-skill`, `new-agent`, `sync`, `my-usage`, `weekly-review`. Aucun agent n'est livré : tu crées les tiens quand tu en as besoin.
+
+Le dossier `example/` montre un cerveau rempli pour une personne inventée.
+
+## Ce que le kit écrit sur ton poste
+
+- Le dossier du cerveau, à l'endroit que tu choisis, avec un dépôt git local. Aucun dépôt distant.
+- Un dossier `.brain-kit` dans ton dossier personnel : un fichier `config.json` qui donne le chemin du cerveau, et les sauvegardes.
+- Pour chaque outil d'IA déjà présent (Claude Code, Copilot, Codex) : une copie des skills dans son dossier de skills, et un bloc délimité dans son fichier d'instructions, qui dit où est le cerveau. Un fichier qui existait est sauvegardé avant, et son contenu est gardé. Un skill du même nom qui n'est pas au kit n'est jamais écrasé.
+
+Tu vois chaque écriture avant qu'elle ait lieu, et tu peux refuser celles qui touchent à ton compte.
+
+## Ce que le kit ne lit jamais
+
+Tes documents personnels, tes navigateurs, tes messageries. L'inventaire du poste est en lecture seule et se limite à ce que décrit `install/inventory.md`. Tu peux le lancer seul, hors de toute session, pour voir ce qu'il relève :
+
+```
+node install/scripts/doctor.mjs
+```
+
+## Ton usage, sur ton poste
+
+Le skill `my-usage` relève, à la demande, tes sessions, tes tokens, tes outils et tes erreurs dans les journaux que Claude Code garde déjà sur ton poste. Rien n'est envoyé. Un plugin de télémétrie plus complet, [`telemetry-brain-kit`](https://github.com/TomDUVAL-MAHE/telemetry-brain-kit), est proposé pendant l'installation : il est facultatif, et lui aussi garde tout sur le poste.
+
+## Après l'installation
+
+- Ouvre une session dans le dossier de ton cerveau et parle à ton assistant : il lit tes notes avant de répondre.
+- Change ses règles dans `AGENTS.md` quand tu veux.
+- Le kit ne met pas ton cerveau à jour : il t'appartient, tu le fais évoluer toi-même.
+
+## Outils pris en charge
+
+L'installation est essayée avec Claude Code. Pour GitHub Copilot et Codex, le kit pose les fichiers qu'ils lisent (règles et skills), sans les essayer.
+
+## Pour qui développe le kit
+
+La documentation technique est en anglais, dans [`docs/`](docs/development.md). Les tests se lancent avec `npm test`.
+
+## Licence
+
+[PolyForm Noncommercial 1.0.0](LICENSE). L'usage personnel et non commercial est libre. **L'usage par une entreprise demande l'accord écrit de l'auteur.**
+
+Required Notice: Copyright 2026 Tom Duval-Mahé (https://github.com/TomDUVAL-MAHE/brain-kit)

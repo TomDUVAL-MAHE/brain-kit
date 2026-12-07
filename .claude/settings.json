@@ -1,0 +1,15 @@
+{
+  "model": "claude-opus-5-5",
+  "effortLevel": "medium",
+  "permissions": {
+    "allow": [
+      "Bash(node --version)",
+      "Bash(git --version)",
+      "Bash(node install/scripts/doctor.mjs *)",
+      "Bash(node install/scripts/state.mjs *)",
+      "Bash(node install/scripts/verify.mjs *)",
+      "Bash(node install/scripts/sync-skills.mjs --dry-run *)",
+      "Bash(node install/scripts/apply-settings.mjs --show *)"
+    ]
+  }
+}
