@@ -81,8 +81,12 @@ L'installation est essayée avec Claude Code. Pour GitHub Copilot et Codex, le k
 
 La documentation technique est en anglais, dans [`docs/`](docs/development.md). Les tests se lancent avec `npm test`.
 
+## Usage en entreprise
+
+Le kit est libre pour un usage personnel et non commercial. Dans une entreprise, il demande une licence commerciale, accordée par l'auteur quand il accompagne l'entreprise dans une mission. [COMMERCIAL.md](COMMERCIAL.md) dit ce qui est permis, ce qui ne l'est pas et comment le contacter.
+
 ## Licence
 
-[PolyForm Noncommercial 1.0.0](LICENSE). L'usage personnel et non commercial est libre. **L'usage par une entreprise demande l'accord écrit de l'auteur.**
+[PolyForm Noncommercial 1.0.0](LICENSE). L'usage personnel et non commercial est libre. **L'usage par une entreprise demande une licence commerciale, accordée par écrit par l'auteur : voir [COMMERCIAL.md](COMMERCIAL.md).**
 
 Required Notice: Copyright 2026 Tom Duval-Mahé (https://github.com/TomDUVAL-MAHE/brain-kit)
