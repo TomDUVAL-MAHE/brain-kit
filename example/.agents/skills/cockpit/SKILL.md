@@ -20,7 +20,7 @@ Pour un travail en plusieurs étapes, repris d'une session à l'autre. Lis `proj
 
 ## Reprendre un chantier
 
-1. Lis le cockpit : objectif, état, étapes non cochées, dernières décisions.
+1. Lis le cockpit : la section « Reprise » d'abord si elle est remplie, puis objectif, état, étapes non cochées, dernières décisions.
 2. Résume en trois lignes où en est le chantier et propose la prochaine étape.
 3. Pendant le travail, coche les étapes faites, mets à jour « État » et ajoute chaque décision datée au journal des décisions.
 

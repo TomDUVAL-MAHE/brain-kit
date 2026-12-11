@@ -4,9 +4,12 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { makeSandbox, runJson, runNode, scripts, kitRoot } from './helpers/sandbox.mjs';
 import { STEPS } from '../install/scripts/lib/steps.mjs';
+import { isTextFile, listTree } from '../install/scripts/lib/brain.mjs';
 
 const applySettings = path.join(kitRoot, 'install', 'scripts', 'apply-settings.mjs');
 const read = (...parts) => fs.readFileSync(path.join(kitRoot, ...parts), 'utf8');
+// The single source of the proposed model and effort: change them there, then follow this file's tests.
+const PROPOSED = JSON.parse(read('tool-layers', 'claude-code', 'settings.json'));
 
 function builtBrain(sandbox) {
   const result = runJson(scripts.buildBrain, ['--name', 'second-brain', '--pack', 'developer'], { env: sandbox.env });
@@ -49,13 +52,43 @@ test('every file and script the install agent is told about exists', () => {
 test('proposed settings name the model and effort and never remove confirmations', () => {
   for (const parts of [['tool-layers', 'claude-code', 'settings.json'], ['.claude', 'settings.json']]) {
     const settings = JSON.parse(read(...parts));
-    assert.equal(settings.model, 'claude-opus-5-5');
-    assert.equal(settings.effortLevel, 'medium');
+    assert.equal(settings.model, PROPOSED.model);
+    assert.equal(settings.effortLevel, PROPOSED.effortLevel);
     assert.ok(Array.isArray(settings.permissions.allow) && settings.permissions.allow.length > 0);
     assert.equal(settings.permissions.defaultMode, undefined);
     assert.ok(!JSON.stringify(settings).toLowerCase().includes('bypass'));
     assert.ok(settings.permissions.allow.every((rule) => !/^Bash\(\*?\)$/.test(rule) && rule !== 'Bash'));
   }
+});
+
+test('every mention of the proposed model and effort follows tool-layers/claude-code/settings.json', () => {
+  // A model id such as claude-<family>-<major>-<minor> is shown to the person as "<Family> <major>.<minor>".
+  const [family, ...version] = PROPOSED.model.replace(/^claude-/, '').split('-');
+  const label = `${family[0].toUpperCase()}${family.slice(1)} ${version.join('.')}`;
+  const effort = { low: 'faible', medium: 'moyen', high: 'élevé' }[PROPOSED.effortLevel];
+  assert.ok(effort, `add the French name of the effort ${PROPOSED.effortLevel} to this test`);
+
+  const offenders = [];
+  const kit = JSON.parse(read('.claude', 'settings.json'));
+  if (kit.model !== PROPOSED.model || kit.effortLevel !== PROPOSED.effortLevel) offenders.push('.claude/settings.json');
+  const expected = {
+    'install/tools/claude-code.md': `\`model\` : \`${PROPOSED.model}\`, et \`effortLevel\` : \`${PROPOSED.effortLevel}\``,
+    'AGENTS.md': `7. **Modèle.** Le réglage proposé est ${label}, effort ${effort}.`,
+    'install/steps.md': `le modèle ${label} en effort ${effort}.`,
+  };
+  for (const [rel, text] of Object.entries(expected)) if (!read(...rel.split('/')).includes(text)) offenders.push(rel);
+
+  const ids = /\bclaude-(?:opus|sonnet|haiku)-[\w-]+/gi;
+  const labels = /\b(?:Opus|Sonnet|Haiku) \d+(?:\.\d+)?/g;
+  for (const rel of listTree(kitRoot).filter((name) => !name.startsWith('.git/') && !name.startsWith('node_modules/'))) {
+    const file = path.join(kitRoot, ...rel.split('/'));
+    if (!isTextFile(file)) continue;
+    const text = fs.readFileSync(file, 'utf8');
+    const stray = [...text.matchAll(ids)].some(([found]) => found !== PROPOSED.model)
+      || [...text.matchAll(labels)].some(([found]) => found !== label);
+    if (stray && !offenders.includes(rel)) offenders.push(rel);
+  }
+  assert.deepEqual(offenders.sort(), []);
 });
 
 test('apply-settings shows, writes, and keeps an existing different file unless forced', () => {
@@ -75,8 +108,16 @@ test('apply-settings shows, writes, and keeps an existing different file unless 
     const refused = runJson(applySettings, [], { env: sandbox.env });
     assert.equal(refused.status, 1);
     assert.equal(refused.json.code, 'settings_exist');
-    assert.equal(runJson(applySettings, ['--force'], { env: sandbox.env }).json.action, 'replaced');
-    assert.equal(fs.readFileSync(path.join(brain, '.claude', 'settings.backup.json'), 'utf8'), '{"model":"other"}');
+    const forced = runJson(applySettings, ['--force'], { env: sandbox.env }).json;
+    assert.equal(forced.action, 'replaced');
+    assert.equal(fs.readFileSync(forced.backup, 'utf8'), '{"model":"other"}');
+    assert.ok(!fs.existsSync(path.join(brain, '.claude', 'settings.backup.json')), 'the kit wrote the file: nothing came before it');
+
+    fs.writeFileSync(target, '{"model":"changed again"}');
+    const again = runJson(applySettings, ['--force'], { env: sandbox.env }).json;
+    assert.equal(again.action, 'replaced');
+    assert.equal(fs.readFileSync(again.backup, 'utf8'), '{"model":"changed again"}');
+    assert.equal(fs.readFileSync(forced.backup, 'utf8'), '{"model":"other"}', 'an earlier backup is kept');
   } finally {
     sandbox.cleanup();
   }

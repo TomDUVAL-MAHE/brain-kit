@@ -7,7 +7,7 @@ The root `AGENTS.md` turns a session opened in this folder into the install agen
 | Path | What it is |
 |---|---|
 | `AGENTS.md`, `CLAUDE.md`, `install/*.md`, `.claude/skills/install/` | the install agent: its rules, the eleven steps, the sheets per system and per tool |
-| `install/scripts/` | the Node scripts the agent calls (`doctor`, `build-brain`, `sync-skills`, `apply-settings`, `verify`, `state`) |
+| `install/scripts/` | the Node scripts the agent calls (`doctor`, `build-brain`, `sync-skills`, `apply-settings`, `verify`, `uninstall`, `state`) |
 | `brain/` | the template copied into every brain, including the scripts that stay in the brain (`brain/system/scripts/`) |
 | `packs/<role>/files/` | the notes and templates added for a role |
 | `tool-layers/` | the thin layer per AI tool |
@@ -21,7 +21,7 @@ The root `AGENTS.md` turns a session opened in this folder into the install agen
 - Text read by the end user (the brain, the skills, the install agent, script output, the README) is in French, without em dashes. Code, comments, tests, file names and `docs/` are in English.
 - The repository is public. No real person, company or customer name, no real session data, no machine path. Fixtures are fabricated.
 - Scripts that live in `brain/system/scripts/` must stay standalone: the kit folder is removed after the installation.
-- A built brain never stores an absolute path. Only `~/.brain-kit/config.json` and the account instruction files hold the brain path.
+- A built brain never stores an absolute path. Only `~/.brain-kit/config.json`, `~/.brain-kit/manifest.json` and the account instruction files hold the brain path.
 
 ## Tests
 
@@ -37,6 +37,10 @@ To try the chain by hand without touching your own configuration, redirect the h
 HOME="$(mktemp -d)" node install/scripts/doctor.mjs
 ```
 
+## Changing the proposed model
+
+The model and effort proposed at step 6 come from `tool-layers/claude-code/settings.json`, the single source: `apply-settings` copies it as is. The kit's own `.claude/settings.json` must stay a static file, so it repeats them, and so do `AGENTS.md` (rule 7), `install/steps.md` (step 6) and `install/tools/claude-code.md`. Change the source, then run `npm test`: `tests/install-agent.test.mjs` names every mention that no longer matches.
+
 ## Rebuilding the example
 
 `example/` is the output of
@@ -50,3 +54,5 @@ followed by hand-written content. After changing a skill, a brain script or a te
 ## Contract with the telemetry plugin
 
 The kit writes `~/.brain-kit/config.json` as `{ "version": 1, "brain_path": "<absolute path>" }`. The optional telemetry plugin (a separate repository) reads it and writes `~/.brain-kit/telemetry.json`. When that file exists with `"enabled": true`, the `my-usage` and `weekly-review` skills of the brain hand over to the plugin and `usage.mjs` computes nothing. Do not add fields to `config.json`.
+
+The `learn` skill of the brain reads the plugin's `instincts.json` (schema 1), found through `cards_path` in `~/.brain-kit/telemetry.json`, and files the rules of accepted instincts into the brain after the person says yes. It only reads that file: the contract is `docs/instincts-schema.md` in the plugin repository, not repeated here. The ids already filed go to `system/learned.json` in the brain. The plugin's `weekly-review` accepts an instinct; `learn` files it.

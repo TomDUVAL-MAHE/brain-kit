@@ -89,7 +89,7 @@ echo $LASTEXITCODE
 Expected:
 
 - `build-brain` prints `Cerveau créé : <sandbox>\Mon cerveau`, the pack, a file count and a short commit id.
-- `sync-skills` lists the twelve skills, three target folders with `copiés : 12` or `inchangés : 12`, and `CLAUDE.md : créé`.
+- `sync-skills` lists the fourteen skills, three target folders with `copiés : 14` or `inchangés : 14`, and `CLAUDE.md : créé`.
 - `verify` ends with `Résultat : le cerveau est conforme.` and the exit code is `0`.
 
 Look at what was written:

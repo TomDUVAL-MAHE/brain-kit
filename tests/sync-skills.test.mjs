@@ -19,7 +19,7 @@ test('the build already holds project copies of every skill for both skill folde
   try {
     const brain = builtBrain(sandbox);
     const skills = fs.readdirSync(path.join(brain, 'system', 'skills'));
-    assert.ok(skills.length >= 12);
+    assert.ok(skills.length >= 14);
     for (const target of [['.claude', 'skills'], ['.agents', 'skills']]) {
       for (const skill of skills) {
         const copy = path.join(brain, ...target, skill, 'SKILL.md');
@@ -238,6 +238,62 @@ test('two syncs in the same second keep the backup of the original file', () => 
     const second = sync(sandbox, brain).json.instructions[0].backup;
     assert.notEqual(first, second);
     assert.equal(fs.readFileSync(first, 'utf8'), 'Original rules.\n');
+  } finally {
+    sandbox.cleanup();
+  }
+});
+
+function writeConfig(sandbox, brainPath) {
+  fs.writeFileSync(path.join(sandbox.home, '.brain-kit', 'config.json'), `${JSON.stringify({ version: 1, brain_path: brainPath })}\n`);
+}
+
+function manifestPaths(sandbox) {
+  const file = path.join(sandbox.home, '.brain-kit', 'manifest.json');
+  return JSON.parse(fs.readFileSync(file, 'utf8')).entries.map((entry) => entry.path);
+}
+
+test('sync says in one line, and in --json, that it keeps no manifest for a brain other than the declared one', () => {
+  const sandbox = makeSandbox();
+  try {
+    const brain = builtBrain(sandbox);
+    fs.mkdirSync(path.join(sandbox.home, '.claude'));
+    const other = path.join(sandbox.home, 'another-brain');
+    fs.mkdirSync(other);
+    writeConfig(sandbox, other);
+    const json = sync(sandbox, brain).json;
+    assert.equal(json.manifest.recorded, false);
+    assert.equal(json.manifest.declared_brain, other);
+    assert.ok(!manifestPaths(sandbox).includes(path.join(sandbox.home, '.claude', 'CLAUDE.md')));
+    const lines = runNode(path.join(brain, 'system', 'scripts', 'sync-skills.mjs'), [], { env: sandbox.env, cwd: brain })
+      .stdout.split('\n')
+      .filter((line) => line.includes('manifest'));
+    assert.equal(lines.length, 1);
+    assert.match(lines[0], /pas celui déclaré sur ce poste/);
+    assert.ok(lines[0].includes(other));
+  } finally {
+    sandbox.cleanup();
+  }
+});
+
+test('sync recognises the declared brain through another spelling of its path', () => {
+  const sandbox = makeSandbox();
+  try {
+    const brain = builtBrain(sandbox);
+    fs.mkdirSync(path.join(sandbox.home, '.claude'));
+    const spellings = [path.join(brain, 'system', '..')];
+    if (process.platform === 'win32' || process.platform === 'darwin') spellings.push(brain.toUpperCase());
+    if (process.platform !== 'win32') {
+      const link = path.join(sandbox.root, 'brain-link');
+      fs.symlinkSync(brain, link, 'dir');
+      spellings.push(link);
+    }
+    for (const spelling of spellings) {
+      fs.rmSync(path.join(sandbox.home, '.brain-kit', 'manifest.json'), { force: true });
+      writeConfig(sandbox, spelling);
+      const json = sync(sandbox, brain).json;
+      assert.equal(json.manifest.recorded, true, spelling);
+      assert.ok(manifestPaths(sandbox).includes(path.join(sandbox.home, '.claude', 'CLAUDE.md')), spelling);
+    }
   } finally {
     sandbox.cleanup();
   }

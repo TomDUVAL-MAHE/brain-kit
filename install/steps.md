@@ -89,10 +89,11 @@ Les étapes 1 à 4 et l'étape 8 font le cerveau : fais-les en priorité, dans l
 **Ce que tu fais.**
 1. Lis `install/tools/claude-code.md` (ou la fiche de l'outil utilisé).
 2. Montre les réglages proposés pour le cerveau : `node install/scripts/apply-settings.mjs --show`. Explique-les : lecture libre des notes, git local, la copie des skills à l'intérieur du cerveau, le relevé d'usage, et le modèle Opus 5.5 en effort moyen. Ce qui écrit dans le compte continue de demander une confirmation. Rien n'autorise un mode sans confirmation.
-3. Avec son accord : `node install/scripts/apply-settings.mjs`. En cas de refus, note-le : `state.mjs choice tool_settings refused`.
-4. Présente le plugin `i-have-adhd` (dépôt `ayghri/i-have-adhd`, licence MIT) : il rend les réponses plus courtes et plus faciles à suivre. C'est un exemple de ce qu'on trouve ailleurs : des skills et des plugins publiés par d'autres, à relire avant de les installer, ou les siens, créés avec le skill `new-skill`. S'il l'intéresse, suis la partie « Plugins » de la fiche de l'outil. Note `state.mjs choice adhd_plugin accepted` ou `refused`.
+3. Présente le garde-fou du cerveau, facultatif, en une phrase : avant chaque écriture dans le cerveau, un petit script refuse d'y enregistrer un secret (clé, jeton, mot de passe). Propose le profil `minimal`. Le profil `standard` demande en plus une confirmation avant de modifier `AGENTS.md` ou les réglages, de supprimer un dossier du cerveau, de forcer un envoi git ou d'effacer une branche distante ; `node install/scripts/apply-settings.mjs --show --guard minimal` montre les réglages avec le garde-fou.
+4. Avec son accord : `node install/scripts/apply-settings.mjs --guard minimal` si elle prend aussi le garde-fou (`--guard standard` si elle préfère ce profil), sinon `node install/scripts/apply-settings.mjs`. Note le garde-fou : `state.mjs choice brain_guard accepted` ou `refused`. En cas de refus des réglages, note-le : `state.mjs choice tool_settings refused`, et le garde-fou, qui se branche dans ces réglages, est noté `refused` lui aussi.
+5. Présente le plugin `i-have-adhd` (dépôt `ayghri/i-have-adhd`, licence MIT) : il rend les réponses plus courtes et plus faciles à suivre. C'est un exemple de ce qu'on trouve ailleurs : des skills et des plugins publiés par d'autres, à relire avant de les installer, ou les siens, créés avec le skill `new-skill`. S'il l'intéresse, suis la partie « Plugins » de la fiche de l'outil. Note `state.mjs choice adhd_plugin accepted` ou `refused`.
 
-**Critère.** Le fichier `.claude/settings.json` existe dans le cerveau, ou le refus est noté ; le choix du plugin est noté. Puis `state.mjs set 6 ok`.
+**Critère.** Le fichier `.claude/settings.json` existe dans le cerveau, ou le refus est noté ; le choix du garde-fou et celui du plugin sont notés. Puis `state.mjs set 6 ok`.
 
 ## Étape 7 : Connecteurs, outils et doc d'équipe
 
@@ -157,6 +158,6 @@ Les étapes 1 à 4 et l'étape 8 font le cerveau : fais-les en priorité, dans l
 3. Quand c'est bon : `node install/scripts/state.mjs set 11 ok`.
 4. Écris le compte rendu : `node install/scripts/state.mjs report`. Il crée `system/install-report.md` dans le cerveau.
 5. Valide le tout dans git, depuis le dossier du cerveau, en dernier : `git add -A` puis `git commit -m "Fin de l'installation"`.
-6. Alors seulement, propose de retirer le dossier du kit : le cerveau se suffit à lui-même. C'est la personne qui supprime le dossier, quand elle veut.
+6. Alors seulement, propose de retirer le dossier du kit : le cerveau se suffit à lui-même. C'est la personne qui supprime le dossier, quand elle veut. Dis-lui aussi comment annuler l'installation si besoin : depuis le dossier du kit, gardé ou téléchargé de nouveau, `node install/scripts/uninstall.mjs` montre ce qui serait retiré hors du cerveau, et la même commande avec `--apply` le retire ; le dossier du cerveau reste en place.
 
 **Critère.** « Qui suis-je ? » a répondu dans une session ouverte hors du kit, `system/install-report.md` existe, et `node install/scripts/verify.mjs` affiche un dépôt git sans changement en attente.
