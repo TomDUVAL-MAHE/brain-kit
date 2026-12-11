@@ -20,6 +20,9 @@ const FAKE = {
   password: `password=${'Pa55'.repeat(3)}`,
   french: `mot de passe : ${'Soleil'}2026!`,
   json: `{ "password": "${'Pa55'.repeat(3)}" }`,
+  openaiKey: `OPENAI_API_KEY=${'Ab3'.repeat(8)}`,
+  myToken: `MY_TOKEN: ${'Ab3'.repeat(8)}`,
+  awsSecret: `aws_secret_access_key = ${'Ab3'.repeat(8)}`,
   apiKey: `api_key = "${'Ab3'.repeat(8)}"`,
   token: `token: ${'Ab3'.repeat(8)}`,
   clientSecret: `CLIENT_SECRET=${'x9Y'.repeat(7)}`,
@@ -159,6 +162,11 @@ test('the standard profile asks before changing the rules, the settings, or remo
       // Read as a PowerShell line, the backslash is a path separator and the semicolon still splits.
       powershell('Get-ChildItem .\\; Remove-Item -Recurse journal'),
       powershell(`cd ..; Remove-Item -Recurse ${path.basename(brain)}`),
+      powershell('rm -rf journal'),
+      bash('pwsh -c "rm -rf journal"'),
+      bash('cmd /c "rm -rf journal"'),
+      bash('for d in journal; do rm -rf "$d"; done'),
+      bash('if true; then rm -rf journal; fi'),
     ];
     for (const input of asks) {
       const output = hook(brain, input, 'standard');
@@ -181,6 +189,7 @@ test('the standard profile asks before changing the rules, the settings, or remo
       powershell('Remove-Item journal\\old.md'),
       powershell(`Remove-Item -Recurse "${path.join(sandbox.root, 'elsewhere')}"`),
       powershell('Get-ChildItem -Recurse journal'),
+      powershell('rm -Force journal/old.md'),
     ];
     for (const input of silent) assert.equal(hook(brain, input, 'standard'), null, JSON.stringify(input.tool_input));
     assert.equal(hook(brain, write('journal/today.md', FAKE.slack), 'standard').permissionDecision, 'deny');

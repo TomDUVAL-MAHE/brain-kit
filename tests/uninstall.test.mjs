@@ -296,7 +296,7 @@ test('uninstall refuses a manifest path outside the places the kit writes, and s
     const file = path.join(documents, 'notes.md');
     const project = path.join(documents, 'project');
     const empty = path.join(documents, 'empty');
-    const parent = path.join(sandbox.home, '.claude', 'skills', '..');
+    const parent = `${path.join(sandbox.home, '.claude', 'skills')}${path.sep}..`;
     fs.mkdirSync(project, { recursive: true });
     fs.mkdirSync(empty);
     fs.writeFileSync(file, '');

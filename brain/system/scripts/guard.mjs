@@ -37,7 +37,7 @@ const SECRETS = [
   {
     label: 'une clé ou un jeton',
     pattern:
-      /\b(?:api[_-]?key|access[_-]?key|secret[_-]?key|client[_-]?secret|(?:access|auth|refresh|api)[_-]?token|token|secret)["']?\s*[:=]\s*["']?([A-Za-z0-9_\-+/=.]{16,})/gi,
+      /(?<![A-Za-z0-9])(?:api[_-]?key|access[_-]?key|secret[_-]?key|client[_-]?secret|(?:access|auth|refresh|api)[_-]?token|token|secret)["']?\s*[:=]\s*["']?([A-Za-z0-9_\-+/=.]{16,})/gi,
     // A value that looks drawn at random: letters and digits, at least sixteen characters.
     accept: (value) => plausible(value) && /\p{L}/u.test(value) && /\d/.test(value),
   },
@@ -177,7 +177,7 @@ function resolveWord(word, cwd, windows) {
   return { path: path.resolve(cwd, value), unresolved };
 }
 
-const PREFIXES = new Set(['sudo', 'command', 'exec', 'env', 'nohup', 'time']);
+const PREFIXES = new Set(['sudo', 'command', 'exec', 'env', 'nohup', 'time', 'if', 'then', 'else', 'elif', 'do', 'while', 'until', '!']);
 const SHELLS = new Set(['bash', 'sh', 'zsh', 'dash']);
 // cmd commands and PowerShell aliases of Remove-Item; rm is one too in a PowerShell line.
 const WINDOWS_DELETE = new Set(['rd', 'rmdir', 'remove-item', 'ri', 'del', 'erase']);
@@ -212,7 +212,9 @@ function recursiveDelete(name, args, windows) {
   }
   if (WINDOWS_DELETE.has(shell) || (windows && shell === 'rm')) {
     const slash = args.some((arg) => /^\/s$/i.test(arg));
-    if (!slash && !args.some(isRecurse)) return null;
+    // In a Windows line rm may still be Git's rm.exe or the one of pwsh on macOS and Linux: -rf counts, -Force does not.
+    const unix = shell === 'rm' && args.some((arg) => arg === '--recursive' || /^-[rRfivdI]*[rR][rRfivdI]*$/.test(arg));
+    if (!slash && !unix && !args.some(isRecurse)) return null;
     const targets = args.filter((arg) => !/^\/[a-z]$/i.test(arg) && !arg.startsWith('-'));
     return { targets, label: slash ? `${shell} /s` : `${shell === 'remove-item' ? 'Remove-Item' : shell} -Recurse` };
   }
