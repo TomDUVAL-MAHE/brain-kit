@@ -108,16 +108,16 @@ test('apply-settings shows, writes, and keeps an existing different file unless 
     const refused = runJson(applySettings, [], { env: sandbox.env });
     assert.equal(refused.status, 1);
     assert.equal(refused.json.code, 'settings_exist');
-    assert.equal(runJson(applySettings, ['--force'], { env: sandbox.env }).json.action, 'replaced');
-    assert.equal(fs.readFileSync(path.join(brain, '.claude', 'settings.backup.json'), 'utf8'), '{"model":"other"}');
+    const forced = runJson(applySettings, ['--force'], { env: sandbox.env }).json;
+    assert.equal(forced.action, 'replaced');
+    assert.equal(fs.readFileSync(forced.backup, 'utf8'), '{"model":"other"}');
+    assert.ok(!fs.existsSync(path.join(brain, '.claude', 'settings.backup.json')), 'the kit wrote the file: nothing came before it');
 
     fs.writeFileSync(target, '{"model":"changed again"}');
-    assert.equal(runJson(applySettings, ['--force'], { env: sandbox.env }).json.action, 'replaced');
-    assert.equal(
-      fs.readFileSync(path.join(brain, '.claude', 'settings.backup.json'), 'utf8'),
-      '{"model":"other"}',
-      'the first backup, the state before the kit, is kept',
-    );
+    const again = runJson(applySettings, ['--force'], { env: sandbox.env }).json;
+    assert.equal(again.action, 'replaced');
+    assert.equal(fs.readFileSync(again.backup, 'utf8'), '{"model":"changed again"}');
+    assert.equal(fs.readFileSync(forced.backup, 'utf8'), '{"model":"other"}', 'an earlier backup is kept');
   } finally {
     sandbox.cleanup();
   }
