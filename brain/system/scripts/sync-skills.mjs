@@ -212,11 +212,25 @@ function missingDirs(dir) {
   return missing;
 }
 
-function sameFolder(a, b) {
-  try {
-    return fs.realpathSync.native(a) === fs.realpathSync.native(b);
-  } catch {
-    return false;
+// The default file systems of Windows and macOS ignore case.
+const caseInsensitiveFs = process.platform === 'win32' || process.platform === 'darwin';
+
+// Resolves the part of the path that exists, so that aliases (/var and /private/var, a symbolic link,
+// a short Windows name) and a different case name the same folder.
+function canonical(p) {
+  let current = path.resolve(p);
+  const missing = [];
+  for (;;) {
+    try {
+      const real = fs.realpathSync.native(current);
+      const full = missing.length ? path.join(real, ...missing.reverse()) : real;
+      return caseInsensitiveFs ? full.toLowerCase() : full;
+    } catch {
+      const parent = path.dirname(current);
+      if (parent === current) return caseInsensitiveFs ? path.resolve(p).toLowerCase() : path.resolve(p);
+      missing.push(path.basename(current));
+      current = parent;
+    }
   }
 }
 
@@ -224,9 +238,9 @@ function sameFolder(a, b) {
 function declaredBrain(home) {
   try {
     const config = JSON.parse(fs.readFileSync(path.join(home, '.brain-kit', 'config.json'), 'utf8'));
-    return typeof config.brain_path === 'string' && sameFolder(config.brain_path, brainRoot);
+    return typeof config.brain_path === 'string' ? config.brain_path : null;
   } catch {
-    return false;
+    return null;
   }
 }
 
@@ -321,6 +335,12 @@ function humanReport(result) {
       lines.push(`${item.path} : ${label}${item.backup ? ` (ancien fichier sauvegardé : ${item.backup})` : ''}`);
     }
   }
+  if (result.manifest && !result.manifest.recorded && result.manifest.declared_brain) {
+    lines.push(
+      '',
+      `Rien noté dans le manifest : ce cerveau n'est pas celui déclaré sur ce poste (${result.manifest.declared_brain}), la désinstallation ne défera pas ces écritures.`,
+    );
+  }
   if (result.dry_run) lines.push('', "Essai à blanc : rien n'a été écrit.");
   return lines;
 }
@@ -347,6 +367,7 @@ function main() {
     tools: [],
     account: [],
     instructions: [],
+    manifest: null,
   };
   if (!options.projectOnly) {
     const home = os.homedir();
@@ -360,8 +381,11 @@ function main() {
     const block = instructionsBlock();
     const backupRoot = freeBackupDir(path.join(home, '.brain-kit', 'backups'));
     result.instructions = result.tools.map((tool) => writeInstructions(tool, home, block, backupRoot, options.dryRun));
-    if (!options.dryRun && declaredBrain(home)) {
-      recordInManifest({ home, brainPath: brainRoot, ...accountEntries(result, [...new Set(createdDirs)]) });
+    if (!options.dryRun) {
+      const declared = declaredBrain(home);
+      const recorded = Boolean(declared) && canonical(declared) === canonical(brainRoot);
+      if (recorded) recordInManifest({ home, brainPath: brainRoot, ...accountEntries(result, [...new Set(createdDirs)]) });
+      result.manifest = { recorded, declared_brain: declared };
     }
   }
   result.conflicts = [...result.project, ...result.account].flatMap((report) =>
