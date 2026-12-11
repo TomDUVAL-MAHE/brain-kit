@@ -86,13 +86,20 @@ function fileWrite(tool, input) {
 // Splits a shell command into simple commands, word by word, honouring quotes,
 // so that a quoted "a; rm -rf b" inside a commit message stays one word.
 // In a cmd or PowerShell line (windows), a backslash is a path separator, never an escape.
+// A command that reads the output of the previous one through a single | is marked piped.
 function commands(line, windows = false) {
-  const result = [[]];
+  const result = [{ words: [], piped: false }];
   let word = null;
   let quote = null;
   const push = () => {
-    if (word !== null) result[result.length - 1].push(word);
+    if (word !== null) result[result.length - 1].words.push(word);
     word = null;
+  };
+  const next = (piped) => {
+    push();
+    const last = result[result.length - 1];
+    if (last.words.length) result.push({ words: [], piped });
+    else last.piped = piped;
   };
   for (let i = 0; i < line.length; i += 1) {
     const c = line[i];
@@ -106,9 +113,12 @@ function commands(line, windows = false) {
       word = word ?? '';
     } else if (!windows && c === '\\' && i + 1 < line.length) {
       word = (word ?? '') + line[(i += 1)];
-    } else if (';&|\n()'.includes(c)) {
-      push();
-      if (result[result.length - 1].length) result.push([]);
+    } else if (c === '|') {
+      const double = line[i + 1] === '|';
+      if (double) i += 1;
+      next(!double);
+    } else if (';&\n()'.includes(c)) {
+      next(false);
     } else if (/\s/.test(c)) {
       push();
     } else {
@@ -116,21 +126,52 @@ function commands(line, windows = false) {
     }
   }
   push();
-  return result.filter((words) => words.length);
+  return result.filter((command) => command.words.length);
 }
 
-function resolveWord(word, cwd) {
-  let value = word.replace(/^~(?=$|[\\/])/, os.homedir());
-  value = value.replace(/^\$\{?([A-Za-z_][A-Za-z0-9_]*)\}?/, (all, name) => process.env[name] ?? all);
+// The home folder as the shells see it: HOME, then USERPROFILE (Windows), then the system.
+const homeDir = () => process.env.HOME || process.env.USERPROFILE || os.homedir();
+
+function envValue(name, windows) {
+  if (name.toUpperCase() === 'HOME') return homeDir();
+  if (process.env[name] !== undefined || !windows) return process.env[name];
+  // PowerShell and cmd ignore the case of a variable name.
+  return Object.entries(process.env).find(([key]) => key.toLowerCase() === name.toLowerCase())?.[1];
+}
+
+const VARIABLE = /\$\{env:(\w+)\}|\$env:(\w+)|\$\{(\w+)\}|\$(\w+)|%(\w+)%/gi;
+
+// A path the guard cannot know before the shell runs: an unknown variable, a command substitution.
+function resolveWord(word, cwd, windows) {
+  let unresolved = false;
+  let value = word.replace(/^~(?=$|[\\/])/, homeDir());
+  value = value.replace(VARIABLE, (all, ...names) => {
+    const found = envValue(names.slice(0, 5).find(Boolean), windows);
+    if (found === undefined) unresolved = true;
+    return found ?? all;
+  });
+  if (/[$`]/.test(value)) unresolved = true;
+  if (windows && process.platform !== 'win32') value = value.replace(/\\/g, '/');
+  // Git Bash writes C:\Users as /c/Users.
+  if (process.platform === 'win32') value = value.replace(/^\/([a-zA-Z])(?=$|\/)/, (all, drive) => `${drive.toUpperCase()}:\\`);
   const glob = value.search(/[*?[]/);
   if (glob !== -1) value = value.slice(0, Math.max(value.lastIndexOf('/', glob), value.lastIndexOf('\\', glob)) + 1) || '.';
-  return path.resolve(cwd, value);
+  return { path: path.resolve(cwd, value), unresolved };
 }
 
 const PREFIXES = new Set(['sudo', 'command', 'exec', 'env', 'nohup', 'time']);
+const SHELLS = new Set(['bash', 'sh', 'zsh', 'dash']);
+// cmd commands and PowerShell aliases of Remove-Item; rm is one too in a PowerShell line.
+const WINDOWS_DELETE = new Set(['rd', 'rmdir', 'remove-item', 'ri', 'del', 'erase']);
+const WINDOWS_CD = new Set(['cd', 'chdir', 'set-location', 'sl', 'pushd', 'push-location']);
+const XARGS_VALUE = new Set(['-I', '-n', '-P', '-L', '-d', '-E', '-s', '-a']);
 
-const touchesBrain = (targets, cwd) =>
-  targets.map((arg) => resolveWord(arg, cwd)).some((p) => isInside(p, brainRoot) || isInside(brainRoot, p));
+// A target the guard cannot resolve counts when the command runs inside the brain: better ask for nothing.
+const touchesBrain = (targets, cwd, windows) =>
+  targets.some((arg) => {
+    const { path: p, unresolved } = resolveWord(arg, cwd, windows);
+    return (unresolved && isInside(cwd, brainRoot)) || isInside(p, brainRoot) || isInside(brainRoot, p);
+  });
 
 // PowerShell accepts any prefix of a parameter name: -r, -rec, -Recurse, -Recurse:$true.
 const isRecurse = (arg) => {
@@ -141,50 +182,97 @@ const isRecurse = (arg) => {
 // The command handed to cmd /c or powershell -Command: one quoted word, or the words that follow.
 const innerLine = (rest) => (rest.length === 1 ? rest[0] : rest.map((arg) => (/\s/.test(arg) ? `"${arg}"` : arg)).join(' '));
 
+// What a recursive delete removes, with the name shown to the person; null when the command is not one.
+function recursiveDelete(name, args, windows) {
+  const shell = name.toLowerCase().replace(/\.exe$/, '');
+  if (name === 'rm' && !windows) {
+    const end = args.indexOf('--');
+    const options = end === -1 ? args.filter((arg) => arg.startsWith('-')) : args.slice(0, end);
+    const targets = end === -1 ? args.filter((arg) => !arg.startsWith('-')) : args.slice(end + 1);
+    const recursive = options.some((arg) => arg === '--recursive' || /^-[^-]*[rR]/.test(arg));
+    return recursive ? { targets, label: 'rm -r' } : null;
+  }
+  if (WINDOWS_DELETE.has(shell) || (windows && shell === 'rm')) {
+    const slash = args.some((arg) => /^\/s$/i.test(arg));
+    if (!slash && !args.some(isRecurse)) return null;
+    const targets = args.filter((arg) => !/^\/[a-z]$/i.test(arg) && !arg.startsWith('-'));
+    return { targets, label: slash ? `${shell} /s` : `${shell === 'remove-item' ? 'Remove-Item' : shell} -Recurse` };
+  }
+  if (name === 'find' && args.includes('-delete')) {
+    const first = args.findIndex((arg) => /^[-(!]/.test(arg));
+    return { targets: args.slice(0, first), label: 'find -delete' };
+  }
+  return null;
+}
+
 function riskyCommand(line, start, windows = false) {
   let cwd = start;
-  for (const words of commands(line, windows)) {
-    let i = 0;
-    while (i < words.length && (PREFIXES.has(words[i]) || /^[A-Za-z_][A-Za-z0-9_]*=/.test(words[i]))) i += 1;
-    const name = (words[i] || '').split(/[\\/]/).pop();
-    const args = words.slice(i + 1);
-    // cmd and PowerShell ignore case.
-    const shell = name.toLowerCase().replace(/\.exe$/, '');
-    if (windows ? shell === 'cd' : name === 'cd') {
-      const dest = windows ? args.find((arg) => !/^\/d$/i.test(arg)) : args[0];
-      cwd = dest ? resolveWord(dest, cwd) : os.homedir();
-    } else if (name === 'rm') {
-      const end = args.indexOf('--');
-      const options = end === -1 ? args.filter((arg) => arg.startsWith('-')) : args.slice(0, end);
-      const targets = end === -1 ? args.filter((arg) => !arg.startsWith('-')) : args.slice(end + 1);
-      const recursive = options.some((arg) => arg === '--recursive' || /^-[^-]*[rR]/.test(arg));
-      if (recursive && touchesBrain(targets, cwd)) return 'cette commande supprime tout un dossier dans ton cerveau (rm -r)';
-    } else if (['rmdir', 'rd', 'remove-item'].includes(shell)) {
-      const recursive = args.some((arg) => /^\/s$/i.test(arg) || isRecurse(arg));
-      const targets = args.filter((arg) => !/^\/[a-z]$/i.test(arg) && !arg.startsWith('-'));
-      const label = shell === 'remove-item' ? 'Remove-Item -Recurse' : `${shell} /s`;
-      if (recursive && touchesBrain(targets, cwd)) return `cette commande supprime tout un dossier dans ton cerveau (${label})`;
-    } else if (shell === 'cmd') {
-      const k = args.findIndex((arg) => /^\/+[ck]$/i.test(arg));
-      const risk = k === -1 ? null : riskyCommand(innerLine(args.slice(k + 1)), cwd, true);
-      if (risk) return risk;
-    } else if (shell === 'powershell' || shell === 'pwsh') {
-      const k = args.findIndex((arg) => /^-(c|command)$/i.test(arg));
-      const risk = k === -1 ? null : riskyCommand(innerLine(args.slice(k + 1)), cwd, true);
-      if (risk) return risk;
-    } else if (name === 'git') {
-      let repo = cwd;
-      let j = 0;
-      while (j < args.length && args[j].startsWith('-')) {
-        if (args[j] === '-C' && args[j + 1]) repo = resolveWord(args[j + 1], repo);
-        j += ['-C', '-c'].includes(args[j]) ? 2 : 1;
-      }
-      if (args[j] !== 'push') continue;
-      const rest = args.slice(j + 1);
-      const force = rest.some(
-        (arg) => /^--force(-with-lease|-if-includes)?(=|$)/.test(arg) || /^-[a-zA-Z]*f/.test(arg) || /^\+/.test(arg),
-      );
-      if (force && isInside(repo, brainRoot)) return "cette commande réécrit l'historique distant de ton cerveau (git push --force)";
+  let upstream = [];
+  for (const { words, piped } of commands(line, windows)) {
+    if (!piped) upstream = [];
+    const risk = riskyWords(words, cwd, windows, piped ? upstream : null);
+    if (risk && typeof risk === 'object') cwd = risk.cwd;
+    else if (risk) return risk;
+    // What flows down a pipeline is unknown: the paths named upstream stand for it.
+    upstream = upstream.concat(words.slice(1).filter((arg) => !arg.startsWith('-')));
+  }
+  return null;
+}
+
+// Returns the reason to ask, { cwd } after a change of folder, or null.
+function riskyWords(words, cwd, windows, input) {
+  let i = 0;
+  while (i < words.length && (PREFIXES.has(words[i]) || /^[A-Za-z_][A-Za-z0-9_]*=/.test(words[i]))) i += 1;
+  const name = (words[i] || '').split(/[\\/]/).pop();
+  const args = words.slice(i + 1);
+  // cmd and PowerShell ignore case.
+  const shell = name.toLowerCase().replace(/\.exe$/, '');
+  if (windows ? WINDOWS_CD.has(shell) : name === 'cd' || name === 'pushd') {
+    const dest = args.find((arg) => !arg.startsWith('-') && !(windows && /^\/d$/i.test(arg)));
+    return { cwd: dest ? resolveWord(dest, cwd, windows).path : homeDir() };
+  }
+  const removal = recursiveDelete(name, args, windows);
+  if (removal) {
+    const targets = input ? removal.targets.concat(input) : removal.targets;
+    if (touchesBrain(targets.length ? targets : ['.'], cwd, windows)) {
+      return `cette commande supprime tout un dossier dans ton cerveau (${removal.label})`;
+    }
+    return null;
+  }
+  if (name === 'xargs') {
+    let j = 0;
+    while (j < args.length && args[j].startsWith('-')) j += XARGS_VALUE.has(args[j]) ? 2 : 1;
+    const risk = riskyWords(args.slice(j), cwd, false, input ?? []);
+    return typeof risk === 'string' ? risk : null;
+  }
+  if (SHELLS.has(shell)) {
+    const k = args.findIndex((arg) => /^-[a-z]*c[a-z]*$/i.test(arg));
+    return k === -1 || args[k + 1] === undefined ? null : riskyCommand(args[k + 1], cwd, false);
+  }
+  if (shell === 'cmd') {
+    const k = args.findIndex((arg) => /^\/+[ck]$/i.test(arg));
+    return k === -1 ? null : riskyCommand(innerLine(args.slice(k + 1)), cwd, true);
+  }
+  if (shell === 'powershell' || shell === 'pwsh') {
+    const k = args.findIndex((arg) => /^-(c|command)$/i.test(arg));
+    return k === -1 ? null : riskyCommand(innerLine(args.slice(k + 1)), cwd, true);
+  }
+  if (name === 'git') {
+    let repo = cwd;
+    let j = 0;
+    while (j < args.length && args[j].startsWith('-')) {
+      if (args[j] === '-C' && args[j + 1]) repo = resolveWord(args[j + 1], repo, windows).path;
+      j += ['-C', '-c'].includes(args[j]) ? 2 : 1;
+    }
+    if (args[j] !== 'push') return null;
+    const rest = args.slice(j + 1);
+    // --force, -f, +ref rewrite the remote history; --mirror, --delete, -d, :ref can delete remote branches.
+    const rewrite = rest.some(
+      (arg) =>
+        /^--(force(-with-lease|-if-includes)?|mirror|delete)(=|$)/.test(arg) || /^-[a-zA-Z]*[fd]/.test(arg) || /^[+:]/.test(arg),
+    );
+    if (rewrite && isInside(repo, brainRoot)) {
+      return "cette commande réécrit ou supprime l'historique distant de ton cerveau (git push --force, --mirror ou --delete)";
     }
   }
   return null;
@@ -237,7 +325,9 @@ function main() {
         '  off       ne fait rien',
         "  minimal   refuse d'écrire un secret dans le cerveau (par défaut)",
         '  standard  minimal, et demande confirmation avant de modifier AGENTS.md ou .claude/settings.json,',
-        '            avant rm -r, rmdir /s ou Remove-Item -Recurse dans le cerveau et avant git push --force du cerveau',
+        '            avant une suppression récursive dans le cerveau (rm -r, rmdir /s, Remove-Item -Recurse et ses alias,',
+        '            find -delete, xargs rm -r, aussi dans bash -c, cmd /c et powershell -Command)',
+        '            et avant git push --force, --mirror ou --delete du cerveau',
         '',
       ].join('\n'),
     );

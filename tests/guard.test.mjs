@@ -31,10 +31,14 @@ function fakeBrain(sandbox) {
   return brain;
 }
 
-function hook(brain, input, profile) {
+function hook(brain, input, profile, extraEnv = {}) {
   const env = { ...process.env };
   delete env.BRAIN_HOOKS;
   if (profile !== undefined) env.BRAIN_HOOKS = profile;
+  for (const [name, value] of Object.entries(extraEnv)) {
+    if (value === undefined) delete env[name];
+    else env[name] = value;
+  }
   const result = spawnSync(process.execPath, [path.join(brain, 'system', 'scripts', 'guard.mjs')], {
     input: typeof input === 'string' ? input : JSON.stringify({ hook_event_name: 'PreToolUse', cwd: brain, ...input }),
     env,
@@ -168,6 +172,99 @@ test('the standard profile asks before changing the rules, the settings, or remo
     for (const input of asks.slice(0, 3)) assert.equal(hook(brain, input, 'minimal'), null, 'minimal never asks');
     assert.equal(hook(brain, powershell('Remove-Item -Recurse journal'), 'minimal'), null, 'minimal never asks');
     assert.equal(hook(brain, edit('AGENTS.md', 'a', 'b')), null, 'minimal is the default');
+  } finally {
+    sandbox.cleanup();
+  }
+});
+
+// The brain sits in the home folder of these tests, as ~/second-brain, and HOME is not set,
+// as on Windows: ~, $HOME and $env:HOME must then follow USERPROFILE.
+test('the standard profile asks before every recursive delete it can trace to the brain', () => {
+  const sandbox = makeSandbox();
+  try {
+    const brain = fakeBrain(sandbox);
+    const elsewhere = path.join(sandbox.root, 'elsewhere');
+    fs.mkdirSync(elsewhere);
+    const env = { HOME: undefined, USERPROFILE: sandbox.root };
+    const from = (cwd, input) => ({ ...input, cwd });
+    const asks = [
+      powershell('Remove-Item -Recurse $env:USERPROFILE/second-brain'),
+      powershell('Remove-Item -Recurse -Force "$env:HOME\\second-brain\\journal"'),
+      powershell('Remove-Item -Recurse ${env:userprofile}\\second-brain'),
+      powershell('Remove-Item -Recurse $HOME/second-brain'),
+      powershell('Remove-Item -Recurse ~/second-brain'),
+      bash('rm -rf ~/second-brain/journal'),
+      bash('rm -rf "$HOME/second-brain"'),
+      bash('rm -rf ${HOME}/second-brain'),
+      powershell('Get-ChildItem ~/second-brain/journal | Remove-Item -Recurse -Force'),
+      powershell('Get-ChildItem -Path ~/second-brain -Filter *.md | ri -r'),
+      powershell('ri -r -fo ~/second-brain'),
+      powershell('rm -r ~/second-brain'),
+      powershell('del -Recurse ~/second-brain'),
+      powershell('erase -rec ~/second-brain/journal'),
+      powershell('rd -Recurse ~/second-brain'),
+      powershell('rmdir -Recurse:$true ~/second-brain'),
+      powershell('Set-Location ~/second-brain; Remove-Item -Recurse journal'),
+      powershell('sl ~/second-brain; ri -r journal'),
+      bash('cmd /c "rmdir /s /q %USERPROFILE%\\second-brain"'),
+      bash('cmd /c "del /s /q %userprofile%\\second-brain\\journal"'),
+      bash('bash -c "rm -rf ~/second-brain/journal"'),
+      bash("sh -c 'rm -rf ~/second-brain'"),
+      bash("bash -lc 'cd ~/second-brain && rm -rf journal'"),
+      bash('find ~/second-brain -name "*.md" -delete'),
+      bash('cd ~/second-brain && find -delete'),
+      bash('echo ~/second-brain | xargs rm -rf'),
+      bash('cd ~/second-brain && ls | xargs -n 1 rm -r'),
+      bash('cd ~/second-brain && git push --force'),
+      bash('cd ~/second-brain && git push --mirror'),
+      bash('cd ~/second-brain && git push origin --delete old'),
+      bash('cd ~/second-brain && git push origin -d old'),
+      bash('cd ~/second-brain && git push origin :old'),
+      // Unknown before the shell runs, while the command runs in the brain: the guard asks.
+      from(brain, bash('rm -rf "$(cat folders.txt)"')),
+      from(brain, bash('rm -rf "/tmp/$BRAIN_KIT_UNSET_VARIABLE"')),
+      from(brain, powershell('Remove-Item -Recurse $target')),
+      from(path.join(brain, 'journal'), powershell('Get-ChildItem | Remove-Item -Recurse')),
+    ];
+    for (const input of asks) {
+      const output = hook(brain, { cwd: elsewhere, ...input }, 'standard', env);
+      assert.equal(output?.permissionDecision, 'ask', JSON.stringify(input.tool_input));
+      assert.match(output.permissionDecisionReason, /Confirme/);
+    }
+    const silent = [
+      powershell('Remove-Item -Recurse $env:USERPROFILE/elsewhere'),
+      bash('rm -rf ~/elsewhere'),
+      bash('rm ~/second-brain/journal/old.md'),
+      powershell('rm ~/second-brain/journal/old.md'),
+      powershell('rm -Force ~/second-brain/journal/old.md'),
+      powershell('Get-ChildItem ~/second-brain/journal | Remove-Item'),
+      powershell('Get-ChildItem ~/elsewhere | Remove-Item -Recurse'),
+      bash('echo ~/elsewhere | xargs rm -rf'),
+      bash('find ~/elsewhere -delete'),
+      bash('find ~/second-brain -name "*.md"'),
+      bash('sh -c "rm -rf ~/elsewhere"'),
+      bash('cmd /c "rmdir /s /q %USERPROFILE%\\elsewhere"'),
+      bash('cd ~/second-brain && git push origin main'),
+      bash('git push --mirror'),
+      bash('rm -rf "$(cat folders.txt)"'),
+      powershell('Remove-Item -Recurse $target'),
+    ];
+    for (const input of silent) {
+      assert.equal(hook(brain, { cwd: elsewhere, ...input }, 'standard', env), null, JSON.stringify(input.tool_input));
+    }
+  } finally {
+    sandbox.cleanup();
+  }
+});
+
+test('the standard profile reads Git Bash paths as Windows paths', { skip: process.platform !== 'win32' && 'Git Bash paths exist only on Windows' }, () => {
+  const sandbox = makeSandbox();
+  try {
+    const brain = fakeBrain(sandbox);
+    const gitBash = (p) => `/${p[0].toLowerCase()}${p.slice(2).replace(/\\/g, '/')}`;
+    assert.equal(hook(brain, bash(`rm -rf "${gitBash(brain)}/journal"`), 'standard')?.permissionDecision, 'ask');
+    assert.equal(hook(brain, bash(`cd "${gitBash(brain)}" && git push --force`), 'standard')?.permissionDecision, 'ask');
+    assert.equal(hook(brain, bash(`rm -rf "${gitBash(path.join(sandbox.root, 'elsewhere'))}"`), 'standard'), null);
   } finally {
     sandbox.cleanup();
   }
