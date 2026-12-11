@@ -205,6 +205,10 @@ function writeBrain({ target, pack, created, replacements, options, env, home, a
       kitCommit: kitCommit(env),
       entries: [
         { path: result.brain_path, scope: 'brain', kind: 'created', type: 'dir', by: 'build-brain' },
+        ...listTree(result.brain_path)
+          .filter((rel) => !rel.startsWith('.git/'))
+          .map((rel) => path.join(result.brain_path, ...rel.split('/')))
+          .map((file) => ({ path: file, scope: 'brain', kind: 'created', type: 'file', hash: hashPath(file), by: 'build-brain' })),
         { path: configPath(home), scope: 'kit-data', kind: 'created', type: 'file', hash: hashPath(configPath(home)), by: 'build-brain' },
       ],
     });
