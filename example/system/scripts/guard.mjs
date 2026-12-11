@@ -194,9 +194,9 @@ function decide(input, profile) {
   const tool = input.tool_name;
   const toolInput = input.tool_input || {};
   const cwd = typeof input.cwd === 'string' ? input.cwd : process.cwd();
-  if (tool === 'Bash') {
+  if (tool === 'Bash' || tool === 'PowerShell') {
     if (profile !== 'standard' || typeof toolInput.command !== 'string') return null;
-    const risk = riskyCommand(toolInput.command, cwd);
+    const risk = riskyCommand(toolInput.command, cwd, tool === 'PowerShell');
     return risk ? { decision: 'ask', reason: `Garde-fou du cerveau : ${risk}. Confirme si c'est voulu.` } : null;
   }
   const write = fileWrite(tool, toolInput);

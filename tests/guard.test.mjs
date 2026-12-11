@@ -53,6 +53,7 @@ const edit = (file, oldString, newString) => ({
   tool_input: { file_path: file, old_string: oldString, new_string: newString },
 });
 const bash = (command) => ({ tool_name: 'Bash', tool_input: { command } });
+const powershell = (command) => ({ tool_name: 'PowerShell', tool_input: { command } });
 
 test('the guard refuses every recognisable secret written in the brain, without repeating it', () => {
   const sandbox = makeSandbox();
@@ -103,6 +104,7 @@ test('the guard does nothing at all when BRAIN_HOOKS is off', () => {
     assert.equal(hook(brain, write('journal/today.md', FAKE.openai), 'off'), null);
     assert.equal(hook(brain, edit('AGENTS.md', 'a', 'b'), 'off'), null);
     assert.equal(hook(brain, bash('rm -rf journal'), 'off'), null);
+    assert.equal(hook(brain, powershell('Remove-Item -Recurse journal'), 'off'), null);
     assert.equal(hook(brain, write('journal/today.md', FAKE.openai), 'unknown').permissionDecision, 'deny');
   } finally {
     sandbox.cleanup();
@@ -133,6 +135,11 @@ test('the standard profile asks before changing the rules, the settings, or remo
       bash('cmd //c rd /s /q journal'),
       bash('powershell -NoProfile -Command "Remove-Item -Path journal -Recurse"'),
       bash(`pwsh -c "cd ..; Remove-Item -Recurse ${path.basename(brain)}"`),
+      powershell('Remove-Item -Recurse -Force journal'),
+      powershell(`Remove-Item -Path "${brain}" -Recurse`),
+      // Read as a PowerShell line, the backslash is a path separator and the semicolon still splits.
+      powershell('Get-ChildItem .\\; Remove-Item -Recurse journal'),
+      powershell(`cd ..; Remove-Item -Recurse ${path.basename(brain)}`),
     ];
     for (const input of asks) {
       const output = hook(brain, input, 'standard');
@@ -152,10 +159,14 @@ test('the standard profile asks before changing the rules, the settings, or remo
       bash(`rmdir /s /q "${path.join(sandbox.root, 'elsewhere')}"`),
       bash(`powershell -Command "Remove-Item -Recurse '${path.join(sandbox.root, 'elsewhere')}'"`),
       bash('cmd /c "dir /s journal"'),
+      powershell('Remove-Item journal\\old.md'),
+      powershell(`Remove-Item -Recurse "${path.join(sandbox.root, 'elsewhere')}"`),
+      powershell('Get-ChildItem -Recurse journal'),
     ];
     for (const input of silent) assert.equal(hook(brain, input, 'standard'), null, JSON.stringify(input.tool_input));
     assert.equal(hook(brain, write('journal/today.md', FAKE.slack), 'standard').permissionDecision, 'deny');
     for (const input of asks.slice(0, 3)) assert.equal(hook(brain, input, 'minimal'), null, 'minimal never asks');
+    assert.equal(hook(brain, powershell('Remove-Item -Recurse journal'), 'minimal'), null, 'minimal never asks');
     assert.equal(hook(brain, edit('AGENTS.md', 'a', 'b')), null, 'minimal is the default');
   } finally {
     sandbox.cleanup();
@@ -191,6 +202,7 @@ test('apply-settings branches the guard only when asked, without an absolute pat
     const [group] = settings.hooks.PreToolUse;
     assert.match(group.matcher, /Write/);
     assert.match(group.matcher, /Bash/);
+    assert.match(group.matcher, /PowerShell/);
     assert.match(group.hooks[0].command, /\$CLAUDE_PROJECT_DIR\/system\/scripts\/guard\.mjs/);
     const text = fs.readFileSync(target, 'utf8');
     assert.ok(!text.includes(sandbox.root) && !text.includes(fs.realpathSync.native(sandbox.root)), 'no absolute path');
