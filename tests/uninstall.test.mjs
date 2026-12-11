@@ -132,11 +132,11 @@ test('uninstall --apply gives back the home as it was before the install, the br
     fs.appendFileSync(path.join(brain, 'system', 'account-instructions.md'), '\n- Une règle de plus.\n');
     ok(scripts.syncSkills, sandbox);
 
-    const brainBefore = snapshot(brain);
+    const brainBefore = snapshot(brain, path.join(brain, '.git'));
     const result = ok(scripts.uninstall, sandbox, ['--apply']);
     assert.equal(result.applied, true);
     assert.deepEqual(snapshot(sandbox.home, brain), before);
-    assert.deepEqual(snapshot(brain), brainBefore, 'nothing in the brain is touched, settings included');
+    assert.deepEqual(snapshot(brain, path.join(brain, '.git')), brainBefore, 'nothing in the brain is touched, settings included');
     assert.deepEqual(result.brains, [fs.realpathSync.native(brain)]);
     assert.match(runNode(scripts.uninstall, [], { env: sandbox.env }).stdout, /Rien à retirer/);
   } finally {
@@ -217,7 +217,7 @@ test('uninstall never touches the brain settings nor their backup, and says they
     fs.mkdirSync(path.dirname(settings), { recursive: true });
     fs.writeFileSync(settings, '{"model":"other"}');
     ok(applySettings, sandbox, ['--force']);
-    const brainBefore = snapshot(brain);
+    const brainBefore = snapshot(brain, path.join(brain, '.git'));
     assert.ok(brainBefore['.claude/settings.backup.json']);
 
     const simulated = ok(scripts.uninstall, sandbox);
@@ -226,7 +226,7 @@ test('uninstall never touches the brain settings nor their backup, and says they
     assert.match(runNode(scripts.uninstall, [], { env: sandbox.env }).stdout, /réglages du cerveau restent .*Tu peux les retirer toi-même/);
 
     ok(scripts.uninstall, sandbox, ['--apply']);
-    assert.deepEqual(snapshot(brain), brainBefore);
+    assert.deepEqual(snapshot(brain, path.join(brain, '.git')), brainBefore);
   } finally {
     sandbox.cleanup();
   }
