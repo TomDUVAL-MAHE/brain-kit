@@ -126,6 +126,16 @@ test('a settings.backup.json the person already had is left alone, and the dated
     assert.ok(!later.stdout.includes(theirs), later.stdout);
     assert.equal(settingsEntry(sandbox).backup, copy);
     assert.equal(fs.readFileSync(theirs, 'utf8'), '{"A":"before kit"}');
+
+    // The same bytes as their file: the kit points at its own copy, never at theirs.
+    fs.writeFileSync(target, '{"A":"before kit"}');
+    const same = runJson(applySettings, ['--force'], { env: sandbox.env });
+    assert.equal(same.status, 0, same.stdout);
+    assert.equal(same.json.backup, null);
+    assert.equal(same.json.already_saved, copy);
+    fs.writeFileSync(target, '{"A":"before kit"}');
+    const sameText = runNode(applySettings, ['--force'], { env: sandbox.env });
+    assert.ok(sameText.stdout.includes(copy) && !sameText.stdout.includes(theirs), sameText.stdout);
   } finally {
     sandbox.cleanup();
   }

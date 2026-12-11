@@ -46,9 +46,9 @@ function saveBeforeReplace(target, current, previous) {
     return { origin: saved, saved, alreadySaved: null };
   }
   // settings.backup.json holds the settings from before the kit only when the manifest says the kit wrote it.
-  const known = previous.backup === origin ? origin : null;
-  const backups = [origin, ...fs.readdirSync(dir).filter((name) => DATED_BACKUP.test(name)).sort().map((name) => path.join(dir, name))];
-  const same = backups.find((file) => fs.existsSync(file) && fs.readFileSync(file, 'utf8') === current);
+  const known = previous.backup === origin && fs.existsSync(origin) ? origin : null;
+  const backups = [...(known ? [known] : []), ...fs.readdirSync(dir).filter((name) => DATED_BACKUP.test(name)).sort().map((name) => path.join(dir, name))];
+  const same = backups.find((file) => fs.readFileSync(file, 'utf8') === current);
   if (same) return { origin: known, saved: null, alreadySaved: same };
   const saved = datedBackupPath(dir);
   fs.copyFileSync(target, saved);
