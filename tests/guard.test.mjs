@@ -1,0 +1,189 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { makeSandbox, runJson, runNode, scripts, kitRoot } from './helpers/sandbox.mjs';
+
+const guardSource = path.join(kitRoot, 'brain', 'system', 'scripts', 'guard.mjs');
+const applySettings = path.join(kitRoot, 'install', 'scripts', 'apply-settings.mjs');
+const proposed = path.join(kitRoot, 'tool-layers', 'claude-code', 'settings.json');
+
+// Fake secrets, built at run time so that no file of the repository holds one.
+const FAKE = {
+  openai: `sk-${'a1'.repeat(24)}`,
+  github: `ghp_${'B2'.repeat(20)}`,
+  slack: `xoxb-${'1234567890-'.repeat(2)}abcdef`,
+  aws: `AKIA${'Z9'.repeat(8)}`,
+  jwt: `eyJ${'h'.repeat(16)}.eyJ${'p'.repeat(16)}.${'s'.repeat(16)}`,
+  bearer: `Authorization: Bearer ${'t0'.repeat(16)}`,
+  password: `password=${'Pa55'.repeat(3)}`,
+  french: `mot de passe : ${'Soleil'}2026!`,
+};
+
+// The hook finds the brain from its own place, so each test gets a brain of its own.
+function fakeBrain(sandbox) {
+  const brain = path.join(sandbox.root, 'second-brain');
+  fs.mkdirSync(path.join(brain, 'system', 'scripts'), { recursive: true });
+  fs.mkdirSync(path.join(brain, 'journal'));
+  fs.copyFileSync(guardSource, path.join(brain, 'system', 'scripts', 'guard.mjs'));
+  return brain;
+}
+
+function hook(brain, input, profile) {
+  const env = { ...process.env };
+  delete env.BRAIN_HOOKS;
+  if (profile !== undefined) env.BRAIN_HOOKS = profile;
+  const result = spawnSync(process.execPath, [path.join(brain, 'system', 'scripts', 'guard.mjs')], {
+    input: typeof input === 'string' ? input : JSON.stringify({ hook_event_name: 'PreToolUse', cwd: brain, ...input }),
+    env,
+    encoding: 'utf8',
+  });
+  assert.equal(result.status, 0, result.stderr);
+  if (!result.stdout.trim()) return null;
+  const output = JSON.parse(result.stdout).hookSpecificOutput;
+  assert.equal(output.hookEventName, 'PreToolUse');
+  return output;
+}
+
+const write = (file, content) => ({ tool_name: 'Write', tool_input: { file_path: file, content } });
+const edit = (file, oldString, newString) => ({
+  tool_name: 'Edit',
+  tool_input: { file_path: file, old_string: oldString, new_string: newString },
+});
+const bash = (command) => ({ tool_name: 'Bash', tool_input: { command } });
+
+test('the guard refuses every recognisable secret written in the brain, without repeating it', () => {
+  const sandbox = makeSandbox();
+  try {
+    const brain = fakeBrain(sandbox);
+    for (const [kind, secret] of Object.entries(FAKE)) {
+      const output = hook(brain, write('journal/today.md', `# Notes\n\n${secret}\n`));
+      assert.equal(output?.permissionDecision, 'deny', kind);
+      assert.match(output.permissionDecisionReason, /secret/);
+      assert.match(output.permissionDecisionReason, /BRAIN_HOOKS/);
+      assert.ok(!output.permissionDecisionReason.includes(secret), `${kind}: the reason repeats the secret`);
+    }
+    assert.equal(hook(brain, edit(path.join(brain, 'journal', 'today.md'), 'x', FAKE.openai)).permissionDecision, 'deny');
+    const multi = { tool_name: 'MultiEdit', tool_input: { file_path: 'journal/today.md', edits: [{ old_string: 'a', new_string: FAKE.github }] } };
+    assert.equal(hook(brain, multi).permissionDecision, 'deny');
+  } finally {
+    sandbox.cleanup();
+  }
+});
+
+test('the guard lets normal text, files outside the brain and secrets already there go through silently', () => {
+  const sandbox = makeSandbox();
+  try {
+    const brain = fakeBrain(sandbox);
+    const normal = [
+      'Réunion avec Naïma : on garde la liste d’attente.',
+      'Le mot de passe : à demander à Bastien.',
+      'Mot de passe changé hier, voir le gestionnaire.',
+      'password: ******** et password=$DB_PASSWORD',
+      'Le skill sk-learn ne compte pas, ni une clé sk-courte.',
+      'tokens : 120000 sur la semaine',
+    ].join('\n');
+    assert.equal(hook(brain, write('journal/today.md', normal)), null);
+    assert.equal(hook(brain, write(path.join(sandbox.root, 'elsewhere.md'), FAKE.openai)), null);
+    fs.writeFileSync(path.join(brain, 'journal', 'old.md'), `${FAKE.aws}\n`);
+    assert.equal(hook(brain, edit('journal/old.md', 'a', `${FAKE.aws} moved`)), null);
+    assert.equal(hook(brain, { tool_name: 'Read', tool_input: { file_path: 'journal/old.md' } }), null);
+    assert.equal(hook(brain, 'not json'), null);
+  } finally {
+    sandbox.cleanup();
+  }
+});
+
+test('the guard does nothing at all when BRAIN_HOOKS is off', () => {
+  const sandbox = makeSandbox();
+  try {
+    const brain = fakeBrain(sandbox);
+    assert.equal(hook(brain, write('journal/today.md', FAKE.openai), 'off'), null);
+    assert.equal(hook(brain, edit('AGENTS.md', 'a', 'b'), 'off'), null);
+    assert.equal(hook(brain, bash('rm -rf journal'), 'off'), null);
+    assert.equal(hook(brain, write('journal/today.md', FAKE.openai), 'unknown').permissionDecision, 'deny');
+  } finally {
+    sandbox.cleanup();
+  }
+});
+
+test('the standard profile asks before changing the rules, the settings, or removing and force-pushing the brain', () => {
+  const sandbox = makeSandbox();
+  try {
+    const brain = fakeBrain(sandbox);
+    const asks = [
+      edit('AGENTS.md', 'a', 'b'),
+      write(path.join(brain, '.claude', 'settings.json'), '{}'),
+      bash('rm -rf journal'),
+      bash('rm -r -- ./journal'),
+      bash(`cd .. && rm -rf ${path.basename(brain)}`),
+      bash(`rm -Rf "${sandbox.root}"`),
+      bash('git push --force origin main'),
+      bash('git push -f'),
+      bash(`git -C "${brain}" push --force-with-lease`),
+      bash('git push origin +main'),
+    ];
+    for (const input of asks) {
+      const output = hook(brain, input, 'standard');
+      assert.equal(output?.permissionDecision, 'ask', JSON.stringify(input.tool_input));
+      assert.match(output.permissionDecisionReason, /Confirme/);
+    }
+    const silent = [
+      edit('journal/today.md', 'a', 'b'),
+      bash('rm journal/old.md'),
+      bash(`rm -rf "${path.join(sandbox.root, 'elsewhere')}"`),
+      bash('git push origin main'),
+      bash('git commit -m "fix; rm -rf journal"'),
+      bash(`cd "${sandbox.root}" && git push --force`),
+    ];
+    for (const input of silent) assert.equal(hook(brain, input, 'standard'), null, JSON.stringify(input.tool_input));
+    assert.equal(hook(brain, write('journal/today.md', FAKE.slack), 'standard').permissionDecision, 'deny');
+    for (const input of asks.slice(0, 3)) assert.equal(hook(brain, input, 'minimal'), null, 'minimal never asks');
+    assert.equal(hook(brain, edit('AGENTS.md', 'a', 'b')), null, 'minimal is the default');
+  } finally {
+    sandbox.cleanup();
+  }
+});
+
+test('apply-settings branches the guard only when asked, without an absolute path, and the manifest records it', () => {
+  const sandbox = makeSandbox();
+  try {
+    const built = runJson(scripts.buildBrain, ['--name', 'second-brain', '--pack', 'developer'], { env: sandbox.env });
+    assert.equal(built.status, 0, built.stdout);
+    const brain = path.join(sandbox.home, 'second-brain');
+    const target = path.join(brain, '.claude', 'settings.json');
+    assert.ok(fs.existsSync(path.join(brain, 'system', 'scripts', 'guard.mjs')), 'the guard lives in the brain');
+    const settingsEntry = () =>
+      JSON.parse(fs.readFileSync(path.join(sandbox.home, '.brain-kit', 'manifest.json'), 'utf8')).entries.find(
+        (entry) => entry.by === 'apply-settings',
+      );
+
+    const plain = runJson(applySettings, [], { env: sandbox.env });
+    assert.equal(plain.json.guard, null);
+    assert.equal(fs.readFileSync(target, 'utf8'), fs.readFileSync(proposed, 'utf8'));
+    assert.equal(settingsEntry().guard, null);
+    assert.match(runNode(applySettings, [], { env: sandbox.env }).stdout, /Garde-fou du cerveau non branché/);
+
+    const shown = runJson(applySettings, ['--show', '--guard', 'minimal'], { env: sandbox.env }).json.settings;
+    assert.equal(shown.env.BRAIN_HOOKS, 'minimal');
+    const replaced = runJson(applySettings, ['--guard', 'minimal', '--force'], { env: sandbox.env });
+    assert.equal(replaced.json.action, 'replaced');
+    const settings = JSON.parse(fs.readFileSync(target, 'utf8'));
+    assert.deepEqual(settings, shown);
+    assert.equal(settings.model, 'claude-opus-5-5');
+    const [group] = settings.hooks.PreToolUse;
+    assert.match(group.matcher, /Write/);
+    assert.match(group.matcher, /Bash/);
+    assert.match(group.hooks[0].command, /\$CLAUDE_PROJECT_DIR\/system\/scripts\/guard\.mjs/);
+    const text = fs.readFileSync(target, 'utf8');
+    assert.ok(!text.includes(sandbox.root) && !text.includes(fs.realpathSync.native(sandbox.root)), 'no absolute path');
+    assert.equal(settingsEntry().guard, 'minimal');
+
+    const wrong = runJson(applySettings, ['--guard', 'strict'], { env: sandbox.env });
+    assert.equal(wrong.status, 2);
+    assert.match(wrong.json.error, /profil du garde-fou inconnu/);
+  } finally {
+    sandbox.cleanup();
+  }
+});

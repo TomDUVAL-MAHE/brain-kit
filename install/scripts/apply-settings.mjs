@@ -7,27 +7,44 @@ import { kitRoot, readConfig } from './lib/brain.mjs';
 import { hashPath, kitCommit, recordInManifest } from './lib/manifest.mjs';
 
 const SOURCE = path.join(kitRoot, 'tool-layers', 'claude-code', 'settings.json');
+const GUARD = path.join(kitRoot, 'tool-layers', 'claude-code', 'guard.json');
+const GUARD_PROFILES = ['minimal', 'standard'];
 const TARGET = ['.claude', 'settings.json'];
 const BACKUP = ['.claude', 'settings.backup.json'];
+
+// Without the guard, the file is written byte for byte as proposed.
+function proposedSettings(guard) {
+  const text = fs.readFileSync(SOURCE, 'utf8');
+  if (!guard) return text;
+  const settings = JSON.parse(text);
+  settings.env = { ...settings.env, BRAIN_HOOKS: guard };
+  settings.hooks = JSON.parse(fs.readFileSync(GUARD, 'utf8')).hooks;
+  return `${JSON.stringify(settings, null, 2)}\n`;
+}
 
 function main() {
   let options = {};
   try {
-    ({ options } = parseArgs(process.argv.slice(2), { booleans: ['json', 'help', 'show', 'force'], strings: ['brain'] }));
+    ({ options } = parseArgs(process.argv.slice(2), { booleans: ['json', 'help', 'show', 'force'], strings: ['brain', 'guard'] }));
   } catch (error) {
     if (error instanceof UsageError) return fail(error.message, { code: 2 });
     throw error;
   }
   if (options.help) {
     return printLines([
-      'Usage : node install/scripts/apply-settings.mjs [--brain <dossier>] [--show] [--force] [--json]',
+      'Usage : node install/scripts/apply-settings.mjs [--brain <dossier>] [--guard minimal|standard] [--show] [--force] [--json]',
       'Pose dans le cerveau les réglages proposés pour Claude Code (.claude/settings.json).',
+      '--guard branche aussi le garde-fou du cerveau (system/scripts/guard.mjs) avec ce profil.',
       '--show affiche les réglages sans rien écrire.',
     ]);
   }
-  const proposed = fs.readFileSync(SOURCE, 'utf8');
+  const guard = options.guard ?? null;
+  if (guard !== null && !GUARD_PROFILES.includes(guard)) {
+    return fail(`profil du garde-fou inconnu : ${guard} (attendu : ${GUARD_PROFILES.join(', ')})`, { json: options.json, code: 2 });
+  }
+  const proposed = proposedSettings(guard);
   if (options.show) {
-    if (options.json) return printJson({ ok: true, written: false, settings: JSON.parse(proposed) });
+    if (options.json) return printJson({ ok: true, written: false, guard, settings: JSON.parse(proposed) });
     return printLines(['Réglages proposés pour le cerveau (.claude/settings.json) :', '', proposed.trimEnd()]);
   }
   const brain = options.brain ? path.resolve(options.brain) : readConfig(homeDir())?.brain_path;
@@ -64,13 +81,14 @@ function main() {
         type: 'file',
         hash: hashPath(target),
         backup: replaced ? path.join(brain, ...BACKUP) : null,
+        guard,
         by: 'apply-settings',
       }],
     });
   }
-  if (options.json) return printJson({ ok: true, written: action !== 'unchanged', action, path: target });
+  if (options.json) return printJson({ ok: true, written: action !== 'unchanged', action, path: target, guard });
   const label = { created: 'écrits', replaced: 'remplacés (ancien fichier gardé à côté)', unchanged: 'déjà en place' }[action];
-  printLines([`Réglages ${label} : ${target}`]);
+  printLines([`Réglages ${label} : ${target}`, guard ? `Garde-fou du cerveau branché, profil ${guard}.` : 'Garde-fou du cerveau non branché.']);
 }
 
 main();

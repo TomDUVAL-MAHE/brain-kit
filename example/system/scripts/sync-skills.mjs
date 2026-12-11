@@ -183,7 +183,7 @@ export function readManifest(home = os.homedir()) {
 }
 
 // One entry per path. The first record keeps its kind and backup (the state before the kit),
-// later runs only refresh the hash. No timestamp, so a run that changes nothing rewrites nothing.
+// later runs only refresh the hash, and the guard profile of the settings. No timestamp, so a run that changes nothing rewrites nothing.
 export function recordInManifest({ home = os.homedir(), brainPath, kitCommit, entries = [], removed = [] }) {
   const manifest = readManifest(home) || { version: MANIFEST_VERSION, brain_path: brainPath, kit_commit: null, entries: [] };
   const before = JSON.stringify(manifest);
@@ -193,7 +193,10 @@ export function recordInManifest({ home = os.homedir(), brainPath, kitCommit, en
   for (const gone of removed) byPath.delete(gone);
   for (const entry of entries) {
     const existing = byPath.get(entry.path);
-    if (existing) existing.hash = entry.hash;
+    if (existing) {
+      existing.hash = entry.hash;
+      if (entry.guard !== undefined) existing.guard = entry.guard;
+    }
     else byPath.set(entry.path, { backup: null, hash: null, ...entry, kit_commit: kitCommit || manifest.kit_commit || null });
   }
   manifest.entries = [...byPath.values()].sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
