@@ -62,10 +62,12 @@ test('each script records what it wrote in the manifest, and a second run rewrit
     const brain = built.brain_path;
     assert.equal(built.version, 1);
     assert.ok(built.kit_commit === null || /^[0-9a-f]{40}$/.test(built.kit_commit));
-    assert.deepEqual(built.entries.map((entry) => [entry.path, entry.kind, entry.by]), [
-      [path.join(home, '.brain-kit', 'config.json'), 'created', 'build-brain'],
-      [brain, 'created', 'build-brain'],
-    ].sort((a, b) => (a[0] < b[0] ? -1 : 1)));
+    const builtPaths = new Map(built.entries.map((entry) => [entry.path, entry]));
+    assert.equal(builtPaths.get(path.join(home, '.brain-kit', 'config.json')).scope, 'kit-data');
+    assert.equal(builtPaths.get(brain).type, 'dir');
+    assert.match(builtPaths.get(path.join(brain, 'AGENTS.md')).hash, /^[0-9a-f]{64}$/);
+    assert.ok(built.entries.every((entry) => entry.by === 'build-brain' && entry.kind === 'created'));
+    assert.ok(!built.entries.some((entry) => entry.path.includes(`${path.sep}.git${path.sep}`)));
 
     ok(scripts.syncSkills, sandbox);
     const synced = manifest(sandbox);
@@ -158,6 +160,25 @@ test('uninstall leaves a skill copy changed since the install and keeps the line
     assert.ok(!fs.existsSync(path.join(sandbox.home, '.claude', 'skills', 'cockpit')));
     assert.equal(fs.readFileSync(rules, 'utf8'), `${OWN_RULES}\nA rule added later.\n`);
     assert.ok(!fs.existsSync(path.join(sandbox.home, '.agents', 'skills', 'search')), 'the codex copy was not changed');
+  } finally {
+    sandbox.cleanup();
+  }
+});
+
+test('uninstall keeps the lines the person added even when a sync ran after them', () => {
+  const sandbox = makeSandbox();
+  try {
+    seedHome(sandbox.home);
+    install(sandbox);
+    const rules = path.join(sandbox.home, '.claude', 'CLAUDE.md');
+    const created = path.join(sandbox.home, '.codex', 'AGENTS.md');
+    fs.appendFileSync(rules, '\nA rule added later.\n');
+    fs.appendFileSync(created, '\nA codex rule of my own.\n');
+    ok(scripts.syncSkills, sandbox);
+
+    ok(scripts.uninstall, sandbox, ['--apply']);
+    assert.equal(fs.readFileSync(rules, 'utf8'), `${OWN_RULES}\nA rule added later.\n`);
+    assert.equal(fs.readFileSync(created, 'utf8'), 'A codex rule of my own.\n');
   } finally {
     sandbox.cleanup();
   }

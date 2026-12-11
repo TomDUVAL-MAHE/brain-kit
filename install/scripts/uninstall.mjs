@@ -25,23 +25,17 @@ function readText(file) {
   return fs.readFileSync(file, 'utf8');
 }
 
-// An instruction file the person did not touch goes back to its saved state; otherwise only the block goes.
-function planInstructions(entry) {
-  if (!isFile(entry.path)) return action(entry.path, 'absent');
-  if (entry.hash && hashPath(entry.path) === entry.hash) {
-    if (entry.kind === 'created') return action(entry.path, 'remove', () => fs.rmSync(entry.path));
-    if (entry.backup && isFile(entry.backup)) {
-      return action(entry.path, 'restore', () => fs.copyFileSync(entry.backup, entry.path));
-    }
-  }
-  return planBlockRemoval(entry.path, entry.kind === 'created');
-}
-
-function planBlockRemoval(file, removeIfEmpty) {
+// Decided on content, not on the hash: a later sync refreshes the hash, so a matching hash
+// does not mean the person left the file alone.
+function planInstructions(file, { created = false, backup = null } = {}) {
+  if (!isFile(file)) return action(file, 'absent');
   const text = readText(file);
   const stripped = removeBlocks(text);
+  if (created && !stripped.trim()) return action(file, 'remove', () => fs.rmSync(file));
+  if (backup && isFile(backup) && readText(backup).trimEnd() === stripped.trimEnd()) {
+    return action(file, 'restore', () => fs.copyFileSync(backup, file));
+  }
   if (stripped === text) return action(file, 'keep-modified', null, 'aucun bloc complet du kit trouvé');
-  if (removeIfEmpty && !stripped.trim()) return action(file, 'remove', () => fs.rmSync(file));
   return action(file, 'remove-block', () => fs.writeFileSync(file, stripped));
 }
 
@@ -100,15 +94,17 @@ function plan(home) {
   const entries = manifest ? manifest.entries : [];
   const account = entries.filter((entry) => entry.scope === 'account');
   const actions = [
-    ...account.filter((entry) => entry.type === 'file').map(planInstructions),
+    ...account
+      .filter((entry) => entry.type === 'file')
+      .map((entry) => planInstructions(entry.path, { created: entry.kind === 'created', backup: entry.backup })),
     ...account.filter((entry) => entry.kind === 'created' && entry.type === 'dir').map(planSkillCopy),
-    ...entries.filter((entry) => entry.scope === 'brain' && entry.type === 'file').map(planSettings),
+    ...entries.filter((entry) => entry.by === 'apply-settings').map(planSettings),
   ];
   // Without a manifest, or for a file the manifest does not list, the delimited block is the only trace left.
   const listed = new Set(entries.map((entry) => entry.path));
   for (const file of instructionFiles(home)) {
     if (listed.has(file) || !isFile(file) || !COMPLETE_BLOCK.test(readText(file))) continue;
-    actions.push(planBlockRemoval(file, true));
+    actions.push(planInstructions(file, { created: true }));
   }
   if (!manifest) {
     for (const folder of skillFolders(home)) {
