@@ -62,22 +62,21 @@ test('proposed settings name the model and effort and never remove confirmations
 });
 
 test('every mention of the proposed model and effort follows tool-layers/claude-code/settings.json', () => {
-  const escape = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  // claude-opus-5-5 is shown to the person as "Opus 5.5".
+  // A model id such as claude-<family>-<major>-<minor> is shown to the person as "<Family> <major>.<minor>".
   const [family, ...version] = PROPOSED.model.replace(/^claude-/, '').split('-');
   const label = `${family[0].toUpperCase()}${family.slice(1)} ${version.join('.')}`;
   const effort = { low: 'faible', medium: 'moyen', high: 'élevé' }[PROPOSED.effortLevel];
   assert.ok(effort, `add the French name of the effort ${PROPOSED.effortLevel} to this test`);
 
+  const offenders = [];
   const kit = JSON.parse(read('.claude', 'settings.json'));
-  assert.equal(kit.model, PROPOSED.model, 'the kit session settings, .claude/settings.json');
-  assert.equal(kit.effortLevel, PROPOSED.effortLevel, 'the kit session settings, .claude/settings.json');
-  assert.ok(
-    read('install', 'tools', 'claude-code.md').includes(`\`model\` : \`${PROPOSED.model}\`, et \`effortLevel\` : \`${PROPOSED.effortLevel}\``),
-    'install/tools/claude-code.md, step 6',
-  );
-  assert.match(read('AGENTS.md'), new RegExp(`^7\\. \\*\\*Modèle\\.\\*\\* Le réglage proposé est ${escape(label)}, effort ${effort}\\.`, 'm'));
-  assert.match(read('install', 'steps.md'), new RegExp(`le modèle ${escape(label)} en effort ${effort}\\.`));
+  if (kit.model !== PROPOSED.model || kit.effortLevel !== PROPOSED.effortLevel) offenders.push('.claude/settings.json');
+  const expected = {
+    'install/tools/claude-code.md': `\`model\` : \`${PROPOSED.model}\`, et \`effortLevel\` : \`${PROPOSED.effortLevel}\``,
+    'AGENTS.md': `7. **Modèle.** Le réglage proposé est ${label}, effort ${effort}.`,
+    'install/steps.md': `le modèle ${label} en effort ${effort}.`,
+  };
+  for (const [rel, text] of Object.entries(expected)) if (!read(...rel.split('/')).includes(text)) offenders.push(rel);
 
   const ids = /\bclaude-(?:opus|sonnet|haiku)-[\w-]+/gi;
   const labels = /\b(?:Opus|Sonnet|Haiku) \d+(?:\.\d+)?/g;
@@ -85,9 +84,11 @@ test('every mention of the proposed model and effort follows tool-layers/claude-
     const file = path.join(kitRoot, ...rel.split('/'));
     if (!isTextFile(file)) continue;
     const text = fs.readFileSync(file, 'utf8');
-    for (const [found] of text.matchAll(ids)) assert.equal(found, PROPOSED.model, rel);
-    for (const [found] of text.matchAll(labels)) assert.equal(found, label, rel);
+    const stray = [...text.matchAll(ids)].some(([found]) => found !== PROPOSED.model)
+      || [...text.matchAll(labels)].some(([found]) => found !== label);
+    if (stray && !offenders.includes(rel)) offenders.push(rel);
   }
+  assert.deepEqual(offenders.sort(), []);
 });
 
 test('apply-settings shows, writes, and keeps an existing different file unless forced', () => {
