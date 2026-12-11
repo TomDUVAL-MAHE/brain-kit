@@ -34,4 +34,6 @@ La source des skills est `system/skills/<name>/SKILL.md`. Après une création o
 
 ## Scripts
 
-Les scripts du cerveau sont dans `system/scripts/`. Les skills `sync`, `my-usage` et `weekly-review` les lancent.
+Les scripts du cerveau sont dans `system/scripts/`. Les skills `sync`, `my-usage` et `weekly-review` lancent `sync-skills.mjs` et `usage.mjs`.
+
+`guard.mjs` est le garde-fou, facultatif : branché dans `.claude/settings.json`, il refuse qu'un secret soit écrit dans le cerveau. Son profil se règle par la valeur `BRAIN_HOOKS` de ce fichier.
