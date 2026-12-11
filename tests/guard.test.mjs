@@ -263,6 +263,9 @@ test('the standard profile asks before every recursive delete it can trace to th
       bash('true && { cd ~/second-brain; rm -rf journal; }'),
       powershell('& { Remove-Item -Recurse ~/second-brain }'),
       powershell('&{Remove-Item -Recurse ~/second-brain}'),
+      powershell('gci ~/elsewhere | %{ Remove-Item -Recurse ~/second-brain }'),
+      powershell('gci ~/elsewhere | ?{ Remove-Item -Recurse ~/second-brain }'),
+      powershell('try{ Remove-Item -Recurse ~/second-brain }catch{}'),
       powershell('Get-ChildItem ~/second-brain | Where-Object { $_.Name -like "*.md" } | Remove-Item -Recurse'),
       from(brain, powershell('Get-ChildItem | ForEach-Object { Remove-Item -Recurse $_ }')),
       // A delete fed by a recursive listing of the brain removes a whole tree, even without -r.
@@ -306,6 +309,8 @@ test('the standard profile asks before every recursive delete it can trace to th
       bash('find ~/second-brain -name "*.md" | rm -rf ~/elsewhere/x'),
       bash('{ rm -rf ~/elsewhere; }'),
       powershell('& { Remove-Item -Recurse ~/elsewhere }'),
+      powershell('try{ Remove-Item -Recurse ~/elsewhere }catch{}'),
+      powershell('$h = @{ Path = "~/second-brain" }; Remove-Item -Recurse ${env:USERPROFILE}/elsewhere'),
       powershell('Get-ChildItem ~/second-brain | ForEach-Object { Remove-Item -Recurse $_ }'),
       powershell('Get-ChildItem -Recurse ~/elsewhere | Remove-Item -Force'),
       bash('find ~/elsewhere -type f | xargs rm -f'),

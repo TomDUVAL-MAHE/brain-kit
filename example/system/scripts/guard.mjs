@@ -106,7 +106,8 @@ function fileWrite(tool, input) {
 // In a cmd or PowerShell line (windows), a backslash is a path separator, never an escape.
 // A command that reads the output of the previous one through a single | (or |& in bash) is marked piped.
 // A redirection (2>&1, *>&1, >&2, &>file, 2>/dev/null) is neither a separator nor an argument: it is dropped.
-// In a Windows line, a script block { ... } is kept apart, in blocks, to be read as a command line of its own.
+// In a Windows line, a script block { ... }, also glued to a word (%{ ... }, try{ ... }), is kept apart, in blocks,
+// to be read as a command line of its own; ${...}, @{...} and {} are not blocks.
 function commands(line, windows = false) {
   const result = [{ words: [], piped: false, blocks: [] }];
   let word = null;
@@ -167,7 +168,8 @@ function commands(line, windows = false) {
       next(!double);
     } else if (c === '&' && windows && empty()) {
       // The PowerShell call operator: & { ... }, & $command.
-    } else if (c === '{' && windows && word === null) {
+    } else if (c === '{' && windows && line[i + 1] !== '}' && !/[$@]$/.test(word ?? '')) {
+      push();
       let depth = 1;
       let inner = null;
       let j = i + 1;
