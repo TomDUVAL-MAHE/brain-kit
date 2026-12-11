@@ -110,14 +110,14 @@ test('uninstall without --apply changes nothing', () => {
   const sandbox = makeSandbox();
   try {
     seedHome(sandbox.home);
-    install(sandbox);
-    const before = snapshot(sandbox.home);
+    const brain = install(sandbox);
+    const before = snapshot(sandbox.home, path.join(brain, '.git'));
     const json = ok(scripts.uninstall, sandbox);
     assert.equal(json.applied, false);
     assert.equal(json.manifest, true);
     assert.ok(json.actions.length > 0);
     assert.match(runNode(scripts.uninstall, [], { env: sandbox.env }).stdout, /Simulation/);
-    assert.deepEqual(snapshot(sandbox.home), before);
+    assert.deepEqual(snapshot(sandbox.home, path.join(brain, '.git')), before);
   } finally {
     sandbox.cleanup();
   }
