@@ -249,6 +249,28 @@ test('the standard profile asks before every recursive delete it can trace to th
       from(brain, bash('rm -rf "/tmp/$BRAIN_KIT_UNSET_VARIABLE"')),
       from(brain, powershell('Remove-Item -Recurse $target')),
       from(path.join(brain, 'journal'), powershell('Get-ChildItem | Remove-Item -Recurse')),
+      // A redirection is not a separator: the pipeline and what flows down it stay whole.
+      powershell('Get-ChildItem ~/second-brain 2>&1 | Remove-Item -Recurse -Force'),
+      powershell('Get-ChildItem ~/second-brain *>&1 | Remove-Item -Recurse'),
+      powershell('Get-ChildItem ~/second-brain 2>$null | Remove-Item -Recurse -Force'),
+      bash('find ~/second-brain -type d 2>&1 | xargs rm -rf'),
+      bash('find ~/second-brain -type d 2>&- | xargs rm -rf'),
+      bash('find ~/second-brain -type d |& xargs rm -rf'),
+      bash('find ~/second-brain -type d 2>/dev/null | xargs rm -rf'),
+      bash('find ~/second-brain -type d 2> /dev/null | xargs rm -rf'),
+      // Groups and script blocks are read as commands.
+      bash('{ rm -rf ~/second-brain; }'),
+      bash('true && { cd ~/second-brain; rm -rf journal; }'),
+      powershell('& { Remove-Item -Recurse ~/second-brain }'),
+      powershell('&{Remove-Item -Recurse ~/second-brain}'),
+      powershell('Get-ChildItem ~/second-brain | Where-Object { $_.Name -like "*.md" } | Remove-Item -Recurse'),
+      from(brain, powershell('Get-ChildItem | ForEach-Object { Remove-Item -Recurse $_ }')),
+      // A delete fed by a recursive listing of the brain removes a whole tree, even without -r.
+      powershell('gci -Recurse ~/second-brain | Remove-Item -Force'),
+      powershell('Get-ChildItem -Path ~/second-brain -Recurse -File | Where-Object { $_.Length -gt 0 } | ri'),
+      bash('find ~/second-brain -type f | xargs rm -f'),
+      bash('find ~/second-brain -name "*.md" -print0 | xargs -0 rm'),
+      bash('ls -R ~/second-brain | xargs rm'),
     ];
     for (const input of asks) {
       const output = hook(brain, { cwd: elsewhere, ...input }, 'standard', env);
@@ -272,6 +294,23 @@ test('the standard profile asks before every recursive delete it can trace to th
       bash('git push --mirror'),
       bash('rm -rf "$(cat folders.txt)"'),
       powershell('Remove-Item -Recurse $target'),
+      // A redirection target is not a path to delete, even when the command runs in the brain.
+      from(brain, bash('rm -rf ~/elsewhere 2>/dev/null')),
+      from(brain, bash('rm -rf ~/elsewhere 2>&1')),
+      from(brain, bash('rm -rf ~/elsewhere >&2')),
+      from(brain, bash('rm -rf ~/elsewhere &>/dev/null')),
+      from(brain, powershell('Remove-Item -Recurse ~/elsewhere 2>$null')),
+      from(brain, powershell('Remove-Item -Recurse ~/elsewhere *>&1')),
+      // rm does not read its input: the paths named upstream are not its targets.
+      bash('cat ~/second-brain/list.txt | rm -rf ~/elsewhere/x'),
+      bash('find ~/second-brain -name "*.md" | rm -rf ~/elsewhere/x'),
+      bash('{ rm -rf ~/elsewhere; }'),
+      powershell('& { Remove-Item -Recurse ~/elsewhere }'),
+      powershell('Get-ChildItem ~/second-brain | ForEach-Object { Remove-Item -Recurse $_ }'),
+      powershell('Get-ChildItem -Recurse ~/elsewhere | Remove-Item -Force'),
+      bash('find ~/elsewhere -type f | xargs rm -f'),
+      bash('find ~/second-brain -name "*.md" | xargs grep todo'),
+      bash('ls ~/second-brain | xargs rm'),
     ];
     for (const input of silent) {
       assert.equal(hook(brain, { cwd: elsewhere, ...input }, 'standard', env), null, JSON.stringify(input.tool_input));
