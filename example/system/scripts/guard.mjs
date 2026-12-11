@@ -24,7 +24,7 @@ const SECRETS = [
   { label: 'une clé privée', pattern: /-----BEGIN [A-Z ]*PRIVATE KEY-----/g },
   {
     label: 'un mot de passe',
-    pattern: /(?:\b(?:password|passwd|pwd|mdp)|\bmot de passe)\s*[:=]\s*["']?([^\s"'<>]{6,})/gi,
+    pattern: /(?:\b(?:password|passwd|pwd|mdp)|\bmot de passe)["']?\s*[:=]\s*["']?([^\s"'<>]{6,})/gi,
     // A word alone ("changé", "oublié") or a placeholder ($VAR, <...>, ******) is not a password.
     accept: (value) => !/^[$<{%]/.test(value) && !/^(.)\1*$/.test(value) && /[^\p{L}]/u.test(value),
   },
@@ -97,7 +97,8 @@ function commands(line) {
     const c = line[i];
     if (quote) {
       if (c === quote) quote = null;
-      else if (c === '\\' && quote === '"' && i + 1 < line.length) word += line[(i += 1)];
+      // As in bash: inside double quotes a backslash escapes only these, so C:\Users stays whole.
+      else if (c === '\\' && quote === '"' && '"\\$`'.includes(line[i + 1] ?? '')) word += line[(i += 1)];
       else word += c;
     } else if (c === '"' || c === "'") {
       quote = c;

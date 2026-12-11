@@ -19,6 +19,7 @@ const FAKE = {
   bearer: `Authorization: Bearer ${'t0'.repeat(16)}`,
   password: `password=${'Pa55'.repeat(3)}`,
   french: `mot de passe : ${'Soleil'}2026!`,
+  json: `{ "password": "${'Pa55'.repeat(3)}" }`,
 };
 
 // The hook finds the brain from its own place, so each test gets a brain of its own.
