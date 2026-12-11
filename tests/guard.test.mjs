@@ -124,6 +124,15 @@ test('the standard profile asks before changing the rules, the settings, or remo
       bash('git push -f'),
       bash(`git -C "${brain}" push --force-with-lease`),
       bash('git push origin +main'),
+      bash('rmdir /s /q journal'),
+      bash('RD /S journal'),
+      bash('Remove-Item -Recurse -Force journal'),
+      bash('remove-item journal -r'),
+      bash(`Remove-Item -Path "${brain}" -Recurse:$true`),
+      bash('cmd /c "rmdir /s /q journal"'),
+      bash('cmd //c rd /s /q journal'),
+      bash('powershell -NoProfile -Command "Remove-Item -Path journal -Recurse"'),
+      bash(`pwsh -c "cd ..; Remove-Item -Recurse ${path.basename(brain)}"`),
     ];
     for (const input of asks) {
       const output = hook(brain, input, 'standard');
@@ -137,6 +146,12 @@ test('the standard profile asks before changing the rules, the settings, or remo
       bash('git push origin main'),
       bash('git commit -m "fix; rm -rf journal"'),
       bash(`cd "${sandbox.root}" && git push --force`),
+      bash('rmdir journal'),
+      bash('rd journal'),
+      bash('Remove-Item journal/old.md'),
+      bash(`rmdir /s /q "${path.join(sandbox.root, 'elsewhere')}"`),
+      bash(`powershell -Command "Remove-Item -Recurse '${path.join(sandbox.root, 'elsewhere')}'"`),
+      bash('cmd /c "dir /s journal"'),
     ];
     for (const input of silent) assert.equal(hook(brain, input, 'standard'), null, JSON.stringify(input.tool_input));
     assert.equal(hook(brain, write('journal/today.md', FAKE.slack), 'standard').permissionDecision, 'deny');
