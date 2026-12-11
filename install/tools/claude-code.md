@@ -64,4 +64,4 @@ Dans l'application de bureau : onglet **Code**, **Scheduled** dans la barre lat�
 
 ## Vérifier que tout est lu
 
-Dans une session ouverte sur le cerveau : la liste des skills montre les douze skills du cerveau, et « qui suis-je ? » répond depuis `me/who-i-am.md`.
+Dans une session ouverte sur le cerveau : la liste des skills montre les quatorze skills du cerveau, et « qui suis-je ? » répond depuis `me/who-i-am.md`.

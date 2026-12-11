@@ -19,7 +19,7 @@ test('the build already holds project copies of every skill for both skill folde
   try {
     const brain = builtBrain(sandbox);
     const skills = fs.readdirSync(path.join(brain, 'system', 'skills'));
-    assert.ok(skills.length >= 12);
+    assert.ok(skills.length >= 14);
     for (const target of [['.claude', 'skills'], ['.agents', 'skills']]) {
       for (const skill of skills) {
         const copy = path.join(brain, ...target, skill, 'SKILL.md');

@@ -47,7 +47,7 @@ second-brain/                 le nom et l'emplacement sont à toi
 └── system/                   tes skills, tes sources externes, trois scripts
 ```
 
-Douze skills sont livrés : `capture`, `search`, `update-person`, `meeting-notes`, `end-of-day`, `cockpit`, `write-like-me`, `new-skill`, `new-agent`, `sync`, `my-usage`, `weekly-review`. Aucun agent n'est livré : tu crées les tiens quand tu en as besoin.
+Quatorze skills sont livrés : `capture`, `search`, `update-person`, `meeting-notes`, `end-of-day`, `cockpit`, `checkpoint`, `write-like-me`, `learn`, `new-skill`, `new-agent`, `sync`, `my-usage`, `weekly-review`. Aucun agent n'est livré : tu crées les tiens quand tu en as besoin.
 
 Le dossier `example/` montre un cerveau rempli pour une personne inventée.
 
@@ -71,7 +71,7 @@ node install/scripts/doctor.mjs
 
 ## Ton usage, sur ton poste
 
-Le skill `my-usage` relève, à la demande, tes sessions, tes tokens, tes outils et tes erreurs dans les journaux que Claude Code garde déjà sur ton poste. Rien n'est envoyé. Un plugin de télémétrie plus complet, [`telemetry-brain-kit`](https://github.com/TomDUVAL-MAHE/telemetry-brain-kit), est proposé pendant l'installation : il est facultatif, et lui aussi garde tout sur le poste.
+Le skill `my-usage` relève, à la demande, tes sessions, tes tokens, tes outils et tes erreurs dans les journaux que Claude Code garde déjà sur ton poste. Rien n'est envoyé. Un plugin de télémétrie plus complet, [`telemetry-brain-kit`](https://github.com/TomDUVAL-MAHE/telemetry-brain-kit), est proposé pendant l'installation : il est facultatif, et lui aussi garde tout sur le poste. Les règles que tu valides avec lui, le skill `learn` les range dans ton cerveau.
 
 ## Après l'installation
 
