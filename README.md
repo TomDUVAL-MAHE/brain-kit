@@ -4,6 +4,22 @@ Un second cerveau à installer sur ton poste : un dossier de notes et de règles
 
 Le kit contient deux choses : le gabarit du cerveau, et un agent d'installation qui mène la discussion avec toi, étape par étape, jusqu'à un cerveau qui marche. Une fois installé, le cerveau est à toi et se suffit à lui-même : tu retires le kit.
 
+## Comment ça se passe
+
+L'installation est une conversation guidée en onze étapes, que tu peux arrêter et reprendre à tout moment. L'agent te montre ce qu'il va lire ou écrire avant de le faire, et c'est toi qui dis oui.
+
+> **Toi** : Installe mon second cerveau.
+>
+> **Agent** : Étape 1 sur 11, l'accueil. On va passer par onze étapes, de l'inventaire de ton poste jusqu'aux tests. À l'étape 2, je lis seulement ce que décrit `install/inventory.md`, jamais tes documents ni tes messageries. Tu es à l'aise avec le terminal et git, ou tu préfères que je lance les commandes et que je t'explique ?
+>
+> **Toi** : Lance-les et explique-moi. On peut commencer.
+>
+> **Agent** : Étape 2 sur 11, l'inventaire du poste. Je lance `doctor`, qui lit ton poste sans rien écrire. […] Le poste est prêt : Node, git et Claude Code sont là. Étape 3 sur 11 : ton métier, c'est développeur, designer ou produit ?
+>
+> **Toi** : Produit. Mais je dois filer, on reprend demain ?
+>
+> **Agent** : Pas de souci, ton choix est noté. Demain, rouvre le dossier du kit et dis « reprends l'installation » : on repartira de l'étape 3, au nom du cerveau.
+
 ## Installer
 
 Il te faut l'application Claude (ou Claude Code), git, et Node 20 ou plus. S'il manque git ou Node, l'agent te guide.
@@ -12,7 +28,7 @@ Il te faut l'application Claude (ou Claude Code), git, et Node 20 ou plus. S'il 
 2. Ouvre le dossier décompressé dans l'application Claude (onglet Code) ou dans Claude Code.
 3. Dis : **« installe mon second cerveau »**.
 
-L'agent fait le reste avec toi, en onze étapes : accueil, inventaire du poste, choix (ton métier, le nom du cerveau, son emplacement), construction, lecteur de notes, réglages de l'outil, connecteurs, entretien « qui je suis », suivi d'usage, tests, clôture. Si tu t'arrêtes en route, rouvre le dossier et dis « reprends l'installation ».
+L'agent fait le reste avec toi : accueil, inventaire du poste, choix (ton métier, le nom du cerveau, son emplacement), construction, lecteur de notes, réglages de l'outil, connecteurs, entretien « qui je suis », suivi d'usage, tests, clôture.
 
 Le kit marche sous Windows, macOS et Linux, pour trois métiers : développeur, designer, produit.
 
