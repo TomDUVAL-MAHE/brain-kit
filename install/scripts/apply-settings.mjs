@@ -58,11 +58,13 @@ function main() {
     if (current === proposed) action = 'unchanged';
     else if (!options.force) {
       return fail(
-        `des réglages différents existent déjà : ${target}. Relance avec --force pour les remplacer (l'ancien fichier sera gardé à côté).`,
+        `des réglages différents existent déjà : ${target}. Relance avec --force pour les remplacer (le fichier d'origine reste sauvegardé à côté).`,
         { json: options.json, extra: { code: 'settings_exist' } },
       );
     } else {
-      fs.copyFileSync(target, path.join(brain, ...BACKUP));
+      // The first backup holds the settings from before the kit: a later --force keeps it.
+      const backup = path.join(brain, ...BACKUP);
+      if (!fs.existsSync(backup)) fs.copyFileSync(target, backup);
       action = 'replaced';
     }
   }
@@ -87,7 +89,7 @@ function main() {
     });
   }
   if (options.json) return printJson({ ok: true, written: action !== 'unchanged', action, path: target, guard });
-  const label = { created: 'écrits', replaced: 'remplacés (ancien fichier gardé à côté)', unchanged: 'déjà en place' }[action];
+  const label = { created: 'écrits', replaced: "remplacés (le fichier d'origine reste sauvegardé à côté, settings.backup.json)", unchanged: 'déjà en place' }[action];
   printLines([`Réglages ${label} : ${target}`, guard ? `Garde-fou du cerveau branché, profil ${guard}.` : 'Garde-fou du cerveau non branché.']);
 }
 

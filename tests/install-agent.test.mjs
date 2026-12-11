@@ -77,6 +77,14 @@ test('apply-settings shows, writes, and keeps an existing different file unless 
     assert.equal(refused.json.code, 'settings_exist');
     assert.equal(runJson(applySettings, ['--force'], { env: sandbox.env }).json.action, 'replaced');
     assert.equal(fs.readFileSync(path.join(brain, '.claude', 'settings.backup.json'), 'utf8'), '{"model":"other"}');
+
+    fs.writeFileSync(target, '{"model":"changed again"}');
+    assert.equal(runJson(applySettings, ['--force'], { env: sandbox.env }).json.action, 'replaced');
+    assert.equal(
+      fs.readFileSync(path.join(brain, '.claude', 'settings.backup.json'), 'utf8'),
+      '{"model":"other"}',
+      'the first backup, the state before the kit, is kept',
+    );
   } finally {
     sandbox.cleanup();
   }
