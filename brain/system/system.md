@@ -25,6 +25,7 @@ La source des skills est `system/skills/<name>/SKILL.md`. Après une création o
 - `meeting-notes` : transforme des notes brutes en note de réunion, avec décisions et actions.
 - `end-of-day` : écrit la note du jour, met à jour les projets touchés et fait un commit local.
 - `cockpit` : ouvre, reprend ou ferme le cockpit d'un chantier.
+- `checkpoint` : écrit un point de reprise dans le cockpit actif ou la note du jour.
 - `write-like-me` : rédige un texte dans ton style et apprend de tes corrections.
 - `new-skill` : crée un nouveau skill.
 - `new-agent` : aide à écrire un sous-agent.

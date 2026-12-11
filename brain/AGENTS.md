@@ -35,6 +35,7 @@ Chaque dossier a une note d'entrée qui porte son nom (par exemple `people/peopl
 - **Nouvelle note** : pars du gabarit de `templates/` qui correspond.
 - **Sauvegarde** : un commit git local quand un travail est fini, avec un message court qui dit ce qui a changé. Aucun envoi vers un dépôt distant sans que je le demande.
 - **Sources externes** : la documentation de mon équipe et mes outils sont listés dans `system/sources.md`. Lecture libre ; écriture chez un tiers seulement après mon accord.
+- **Point de reprise** : quand la conversation devient longue, avant une compaction ou une pause, lance le skill `checkpoint`.
 - **Skills** : la source des skills est `system/skills/`. Après une création ou une modification, lance le skill `sync` pour mettre à jour les copies que chaque outil lit.
 
 ## La voix : le concierge
