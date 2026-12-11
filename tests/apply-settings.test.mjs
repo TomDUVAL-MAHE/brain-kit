@@ -97,3 +97,62 @@ test('a file the kit created and the person changed is saved before a --force, a
     sandbox.cleanup();
   }
 });
+
+test('a settings.backup.json the person already had is left alone, and the dated copy is named as the settings from before the kit', () => {
+  const sandbox = makeSandbox();
+  try {
+    const brain = build(sandbox);
+    const target = path.join(brain, '.claude', 'settings.json');
+    const theirs = path.join(brain, '.claude', 'settings.backup.json');
+    fs.mkdirSync(path.dirname(target), { recursive: true });
+    fs.writeFileSync(target, '{"A":"before kit"}');
+    fs.writeFileSync(theirs, '{"A":"before kit"}');
+
+    const first = runJson(applySettings, ['--force'], { env: sandbox.env });
+    assert.equal(first.status, 0, first.stdout);
+    const [dated] = datedBackups(brain);
+    const copy = path.join(brain, '.claude', dated);
+    assert.equal(fs.readFileSync(copy, 'utf8'), '{"A":"before kit"}', 'a copy of its own, even when the bytes match theirs');
+    assert.equal(first.json.backup, copy);
+    assert.equal(first.json.origin_backup, copy);
+    assert.equal(first.json.already_saved, null);
+    assert.equal(settingsEntry(sandbox).backup, copy);
+    assert.equal(fs.readFileSync(theirs, 'utf8'), '{"A":"before kit"}', 'their file stays as it was');
+
+    // Later, their file is never named as the settings from before the kit.
+    fs.writeFileSync(target, '{"B":"changed"}');
+    const later = runNode(applySettings, ['--force'], { env: sandbox.env });
+    assert.equal(later.status, 0, later.stdout);
+    assert.ok(!later.stdout.includes(theirs), later.stdout);
+    assert.equal(settingsEntry(sandbox).backup, copy);
+    assert.equal(fs.readFileSync(theirs, 'utf8'), '{"A":"before kit"}');
+  } finally {
+    sandbox.cleanup();
+  }
+});
+
+test('when the kit created the settings, a settings.backup.json of the person is not named as the settings from before it', () => {
+  const sandbox = makeSandbox();
+  try {
+    const brain = build(sandbox);
+    const target = path.join(brain, '.claude', 'settings.json');
+    const theirs = path.join(brain, '.claude', 'settings.backup.json');
+    assert.equal(apply(sandbox, []).action, 'created');
+    fs.writeFileSync(theirs, '{"their":"own"}');
+    fs.writeFileSync(target, '{"mine":true}');
+
+    const replaced = runJson(applySettings, ['--force'], { env: sandbox.env });
+    assert.equal(replaced.status, 0, replaced.stdout);
+    const [dated] = datedBackups(brain);
+    assert.equal(replaced.json.backup, path.join(brain, '.claude', dated));
+    assert.equal(replaced.json.origin_backup, null);
+    assert.equal(settingsEntry(sandbox).backup, replaced.json.backup);
+    fs.writeFileSync(target, '{"mine":2}');
+    const text = runNode(applySettings, ['--force'], { env: sandbox.env });
+    assert.equal(text.status, 0, text.stdout);
+    assert.ok(!text.stdout.includes(theirs), text.stdout);
+    assert.equal(fs.readFileSync(theirs, 'utf8'), '{"their":"own"}');
+  } finally {
+    sandbox.cleanup();
+  }
+});

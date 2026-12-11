@@ -34,21 +34,25 @@ function datedBackupPath(dir) {
   return candidate;
 }
 
-// settings.backup.json holds the settings from before the kit, written once. Every later --force saves the
-// replaced file under a dated name, unless that exact content is already in a backup.
-function saveBeforeReplace(target, current, kitWroteBefore) {
+// settings.backup.json holds the settings from before the kit, written once; when the person already has a file
+// of that name, they go to a dated copy instead. Every later --force saves the replaced file under a dated name,
+// unless that exact content is already in a backup.
+function saveBeforeReplace(target, current, previous) {
   const dir = path.dirname(target);
   const origin = path.join(dir, ORIGIN_BACKUP);
-  if (!kitWroteBefore && !fs.existsSync(origin)) {
-    fs.copyFileSync(target, origin);
-    return { origin, saved: origin, alreadySaved: null };
+  if (!previous) {
+    const saved = fs.existsSync(origin) ? datedBackupPath(dir) : origin;
+    fs.copyFileSync(target, saved);
+    return { origin: saved, saved, alreadySaved: null };
   }
+  // settings.backup.json holds the settings from before the kit only when the manifest says the kit wrote it.
+  const known = previous.backup === origin ? origin : null;
   const backups = [origin, ...fs.readdirSync(dir).filter((name) => DATED_BACKUP.test(name)).sort().map((name) => path.join(dir, name))];
   const same = backups.find((file) => fs.existsSync(file) && fs.readFileSync(file, 'utf8') === current);
-  if (same) return { origin: fs.existsSync(origin) ? origin : null, saved: null, alreadySaved: same };
+  if (same) return { origin: known, saved: null, alreadySaved: same };
   const saved = datedBackupPath(dir);
   fs.copyFileSync(target, saved);
-  return { origin: fs.existsSync(origin) ? origin : null, saved, alreadySaved: null };
+  return { origin: known, saved, alreadySaved: null };
 }
 
 function main() {
@@ -93,7 +97,7 @@ function main() {
         { json: options.json, extra: { code: 'settings_exist' } },
       );
     } else {
-      backup = saveBeforeReplace(target, current, Boolean(previous));
+      backup = saveBeforeReplace(target, current, previous);
       action = 'replaced';
     }
   }
