@@ -7,7 +7,7 @@ The root `AGENTS.md` turns a session opened in this folder into the install agen
 | Path | What it is |
 |---|---|
 | `AGENTS.md`, `CLAUDE.md`, `install/*.md`, `.claude/skills/install/` | the install agent: its rules, the eleven steps, the sheets per system and per tool |
-| `install/scripts/` | the Node scripts the agent calls (`doctor`, `build-brain`, `sync-skills`, `apply-settings`, `verify`, `state`) |
+| `install/scripts/` | the Node scripts the agent calls (`doctor`, `build-brain`, `sync-skills`, `apply-settings`, `verify`, `uninstall`, `state`) |
 | `brain/` | the template copied into every brain, including the scripts that stay in the brain (`brain/system/scripts/`) |
 | `packs/<role>/files/` | the notes and templates added for a role |
 | `tool-layers/` | the thin layer per AI tool |

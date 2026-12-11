@@ -27,7 +27,7 @@ Tout le reste continue de demander une confirmation. Le kit ne propose jamais de
 
 Le garde-fou (documentation : https://code.claude.com/docs/en/hooks) est un script du cerveau que Claude Code lance avant chaque écriture et chaque commande : il refuse d'enregistrer un secret dans le cerveau. Propose le profil `minimal`. Avec `--guard minimal` ou `--guard standard`, `apply-settings` l'ajoute aux réglages : un hook `PreToolUse` et la valeur `BRAIN_HOOKS` dans `env`. Les profils :
 - `minimal` : refuse une écriture dans le cerveau qui ajoute une clé, un jeton ou un mot de passe reconnaissable ;
-- `standard` : `minimal`, plus une demande de confirmation avant de modifier `AGENTS.md` ou `.claude/settings.json` du cerveau, avant `rm -r`, `rmdir /s`, `rd /s` ou `Remove-Item -Recurse` dans le cerveau et avant `git push --force` du cerveau ;
+- `standard` : `minimal`, plus une demande de confirmation avant de modifier `AGENTS.md` ou `.claude/settings.json` du cerveau, avant une suppression récursive qui vise le cerveau (`rm -r`, `rmdir /s`, `rd /s`, `del /s`, `Remove-Item -Recurse` et ses alias, `find -delete`, `xargs rm -r`, aussi dans `bash -c`, `cmd /c` ou `powershell -Command`) et avant `git push --force`, `--mirror` ou `--delete` du cerveau ;
 - `off` : ne fait rien. La personne change de profil en modifiant `BRAIN_HOOKS` dans `.claude/settings.json` du cerveau.
 
 Le garde-fou ne dit jamais oui à la place de la personne : quand il laisse passer, les confirmations habituelles s'appliquent. Les règles d'autorisation d'un dossier ne s'appliquent qu'une fois le dossier déclaré de confiance par la personne, à l'ouverture.
