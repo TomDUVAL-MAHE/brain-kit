@@ -14,6 +14,12 @@ const SETTINGS_HINT = 'Pour régler le garde-fou : la valeur BRAIN_HOOKS (off, m
 // The default file systems of Windows and macOS ignore case.
 const caseInsensitiveFs = process.platform === 'win32' || process.platform === 'darwin';
 
+// Where a secret lives is not the secret: a variable, a secret manager, a path.
+const REFERENCE = /^[$<{%]|\benv\b|environ|getenv|secrets?[-_ ]?manager|vault|keychain|keyring|bitwarden|1password|keepass|lastpass|dashlane|op:\/\/|gestionnaire/i;
+const PATH_LIKE = /^(?:~|\.{1,2}|[A-Za-z]:)?[\\/]/;
+const plausible = (value) => !REFERENCE.test(value) && !PATH_LIKE.test(value) && !/^(.)\1*$/.test(value);
+const PLACEHOLDER = /^(?:pass(?:word|wd)?|pwd|mdp|mot-?de-?passe|secret|token)$/i;
+
 const SECRETS = [
   { label: "une clé d'API (sk-...)", pattern: /\bsk-[A-Za-z0-9_-]{20,}/g },
   { label: 'un jeton GitHub', pattern: /\b(?:gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{30,})/g },
@@ -26,7 +32,19 @@ const SECRETS = [
     label: 'un mot de passe',
     pattern: /(?:\b(?:password|passwd|pwd|mdp)|\bmot de passe)["']?\s*[:=]\s*["']?([^\s"'<>]{6,})/gi,
     // A word alone ("changé", "oublié") or a placeholder ($VAR, <...>, ******) is not a password.
-    accept: (value) => !/^[$<{%]/.test(value) && !/^(.)\1*$/.test(value) && /[^\p{L}]/u.test(value),
+    accept: (value) => plausible(value) && /[^\p{L}]/u.test(value),
+  },
+  {
+    label: 'une clé ou un jeton',
+    pattern:
+      /\b(?:api[_-]?key|access[_-]?key|secret[_-]?key|client[_-]?secret|(?:access|auth|refresh|api)[_-]?token|token|secret)["']?\s*[:=]\s*["']?([A-Za-z0-9_\-+/=.]{16,})/gi,
+    // A value that looks drawn at random: letters and digits, at least sixteen characters.
+    accept: (value) => plausible(value) && /\p{L}/u.test(value) && /\d/.test(value),
+  },
+  {
+    label: 'un mot de passe dans une adresse',
+    pattern: /\b[a-z][a-z0-9+.-]*:\/\/[^\s/:@]+:([^\s/@]+)@/gi,
+    accept: (value) => plausible(value) && !PLACEHOLDER.test(value),
   },
 ];
 

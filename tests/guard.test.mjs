@@ -20,6 +20,10 @@ const FAKE = {
   password: `password=${'Pa55'.repeat(3)}`,
   french: `mot de passe : ${'Soleil'}2026!`,
   json: `{ "password": "${'Pa55'.repeat(3)}" }`,
+  apiKey: `api_key = "${'Ab3'.repeat(8)}"`,
+  token: `token: ${'Ab3'.repeat(8)}`,
+  clientSecret: `CLIENT_SECRET=${'x9Y'.repeat(7)}`,
+  url: `git clone https://marie:${'S3cr'.repeat(3)}@git.example.com/notes.git`,
 };
 
 // The hook finds the brain from its own place, so each test gets a brain of its own.
@@ -89,6 +93,17 @@ test('the guard lets normal text, files outside the brain and secrets already th
       'password: ******** et password=$DB_PASSWORD',
       'Le skill sk-learn ne compte pas, ni une clé sk-courte.',
       'tokens : 120000 sur la semaine',
+      'pwd: /home/marie/notes',
+      'password: process.env.DB_PASS',
+      'password=os.getenv("DB_PASS")',
+      "password: ENV['DB_PASS']",
+      'mot de passe : dans-Bitwarden',
+      'mdp=op://Equipe/serveur/password',
+      'token: ${{ secrets.GITHUB_TOKEN }}',
+      'api_key = config.apiKey',
+      'access_token: process.env.ACCESS_TOKEN_2026',
+      'Clone https://git.example.com/notes.git, ou https://marie@git.example.com/notes.git',
+      'Exemple : https://user:pass@host et https://user:<mot-de-passe>@host',
     ].join('\n');
     assert.equal(hook(brain, write('journal/today.md', normal)), null);
     assert.equal(hook(brain, write(path.join(sandbox.root, 'elsewhere.md'), FAKE.openai)), null);
