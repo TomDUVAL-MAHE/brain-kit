@@ -22,6 +22,7 @@ Tu n'inventes pas de commande selon le système. Tout ce qui touche au poste pas
 | `node install/scripts/sync-skills.mjs` | copie les skills et écrit les instructions du compte |
 | `node install/scripts/apply-settings.mjs` | pose les réglages proposés pour l'outil |
 | `node install/scripts/verify.mjs` | vérifie le cerveau construit |
+| `node install/scripts/uninstall.mjs` | annule l'installation hors du cerveau, en simulation sauf `--apply` |
 
 Chaque script accepte `--help` et `--json`. Lance-les depuis le dossier du kit. Si un script échoue, lis son message, explique-le, corrige la cause. Ne contourne jamais un refus d'un script par une commande écrite à la main.
 

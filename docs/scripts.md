@@ -19,7 +19,7 @@ node install/scripts/build-brain.mjs --name <name> --pack <developer|designer|pr
     [--parent <folder>] [--git-name <name>] [--git-email <email>] [--replace-config] [--date YYYY-MM-DD] [--json]
 ```
 
-Creates `<parent>/<name>` (the home folder by default) from `brain/`, the role pack and the Copilot instruction file, replaces the build tokens, writes `system/brain.json`, generates the skill copies, initialises git and makes the first commit, then writes `~/.brain-kit/config.json`. It refuses a non-empty destination, a synced folder, a destination inside the kit or inside a git repository, an invalid name, and a machine where another brain is already declared (unless `--replace-config`). When no global git identity exists it needs `--git-name` and `--git-email` and sets them in the brain repository only. A failed build removes what it wrote. `--as-example` builds without git and without the machine config; it exists only to rebuild `example/`.
+Creates `<parent>/<name>` (the home folder by default) from `brain/`, the role pack and the Copilot instruction file, replaces the build tokens, writes `system/brain.json`, generates the skill copies, initialises git and makes the first commit, then writes `~/.brain-kit/config.json` and records the brain folder and the config in the manifest (see `uninstall.mjs`). It refuses a non-empty destination, a synced folder, a destination inside the kit or inside a git repository, an invalid name, and a machine where another brain is already declared (unless `--replace-config`). When no global git identity exists it needs `--git-name` and `--git-email` and sets them in the brain repository only. A failed build removes what it wrote. `--as-example` builds without git and without the machine config; it exists only to rebuild `example/`.
 
 ## `install/scripts/sync-skills.mjs`
 
@@ -29,7 +29,7 @@ Launcher for `system/scripts/sync-skills.mjs` inside the brain (`--brain <folder
 node system/scripts/sync-skills.mjs [--project-only] [--tools claude-code,copilot,codex] [--dry-run] [--json]
 ```
 
-Copies `system/skills/` to `.claude/skills/` and `.agents/skills/` in the brain, then, unless `--project-only`, to the account-level skill folders of the tools present, and writes a marked block into each tool's account instruction file. An existing instruction file is backed up under `~/.brain-kit/backups/<timestamp>/` and only the marked block is added or replaced. A skill folder the script did not write (no `.brain-kit-copy` marker) is never overwritten; it is reported as a conflict.
+Copies `system/skills/` to `.claude/skills/` and `.agents/skills/` in the brain, then, unless `--project-only`, to the account-level skill folders of the tools present, and writes a marked block into each tool's account instruction file. An existing instruction file is backed up under `~/.brain-kit/backups/<timestamp>/` and only the marked block is added or replaced. A skill folder the script did not write (no `.brain-kit-copy` marker) is never overwritten; it is reported as a conflict. When it writes at account level for the brain declared in `~/.brain-kit/config.json`, it records each account skill copy, instruction file and created folder in the manifest; `--project-only` and `--dry-run` record nothing.
 
 ## `install/scripts/apply-settings.mjs`
 
@@ -37,7 +37,7 @@ Copies `system/skills/` to `.claude/skills/` and `.agents/skills/` in the brain,
 node install/scripts/apply-settings.mjs [--brain <folder>] [--show] [--force] [--json]
 ```
 
-Copies `tool-layers/claude-code/settings.json` to `.claude/settings.json` in the brain. `--show` prints the proposal and writes nothing. The proposal allows the skill copy inside the brain only (`--project-only`); syncing to the account keeps asking for confirmation. An existing, different file is kept unless `--force`, which saves it next to the new one.
+Copies `tool-layers/claude-code/settings.json` to `.claude/settings.json` in the brain. `--show` prints the proposal and writes nothing. The proposal allows the skill copy inside the brain only (`--project-only`); syncing to the account keeps asking for confirmation. An existing, different file is kept unless `--force`, which saves it next to the new one. A written file is recorded in the manifest, with its backup when one was made.
 
 ## `install/scripts/verify.mjs`
 
@@ -46,6 +46,24 @@ node install/scripts/verify.mjs [--brain <folder>] [--skip git,config,copies] [-
 ```
 
 Checks a built brain: expected files, no build token left, no broken internal link, frontmatter on every note, skill format, skill copies identical to their source, a git repository with a commit and `system/telemetry/` ignored, and the machine config pointing at this brain. `--require-profile` also checks that every section of `me/who-i-am.md` is filled in. Exit code 0 when every check passes, 1 otherwise.
+
+## `install/scripts/uninstall.mjs`
+
+```
+node install/scripts/uninstall.mjs [--apply] [--json]
+```
+
+Undoes the installation outside the brain. Without `--apply` it only prints what it would do. It reads `~/.brain-kit/manifest.json`, which `build-brain`, `sync-skills` and `apply-settings` keep up to date: one entry per path written, with its kind (`created`, `block-added`, `modified-with-backup`, `dir-created`), its scope (`account`, `brain`, `kit-data`), a SHA-256 hash after the last write (files: bytes; folders: sorted relative paths and bytes), the backup path and the kit commit (null when the kit is not a git checkout). The first record of a path keeps its kind and backup; later runs only refresh the hash. The manifest code lives in `brain/system/scripts/sync-skills.mjs`, which stays standalone in the brain, and `install/scripts/lib/manifest.mjs` re-exports it.
+
+With `--apply`, in this order:
+
+- an instruction file whose hash is unchanged is restored from its first backup, or removed if the kit created it; otherwise every complete `brain-kit` block is removed with the same marker pairing as the sync, and the rest of the file is kept;
+- an account skill copy is removed only if its hash is unchanged; a changed one stays and is reported;
+- the brain settings written by `apply-settings` are removed, or restored from `settings.backup.json`, only if unchanged;
+- folders the sync created are removed when they end up empty, deepest first;
+- `~/.brain-kit` is removed, including the backups and any `telemetry.json` of the plugin.
+
+The brain folder is never removed; the script prints where it is. Without a manifest (an installation made before it existed) the script says so, removes the complete blocks it finds in the instruction files of the three tools, and lists the skill copies it finds (marked `.brain-kit-copy`) without removing them.
 
 ## `install/scripts/state.mjs`
 

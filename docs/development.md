@@ -21,7 +21,7 @@ The root `AGENTS.md` turns a session opened in this folder into the install agen
 - Text read by the end user (the brain, the skills, the install agent, script output, the README) is in French, without em dashes. Code, comments, tests, file names and `docs/` are in English.
 - The repository is public. No real person, company or customer name, no real session data, no machine path. Fixtures are fabricated.
 - Scripts that live in `brain/system/scripts/` must stay standalone: the kit folder is removed after the installation.
-- A built brain never stores an absolute path. Only `~/.brain-kit/config.json` and the account instruction files hold the brain path.
+- A built brain never stores an absolute path. Only `~/.brain-kit/config.json`, `~/.brain-kit/manifest.json` and the account instruction files hold the brain path.
 
 ## Tests
 

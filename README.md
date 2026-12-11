@@ -38,7 +38,7 @@ Le dossier `example/` montre un cerveau rempli pour une personne inventée.
 ## Ce que le kit écrit sur ton poste
 
 - Le dossier du cerveau, à l'endroit que tu choisis, avec un dépôt git local. Aucun dépôt distant.
-- Un dossier `.brain-kit` dans ton dossier personnel : un fichier `config.json` qui donne le chemin du cerveau, et les sauvegardes.
+- Un dossier `.brain-kit` dans ton dossier personnel : un fichier `config.json` qui donne le chemin du cerveau, un fichier `manifest.json` qui liste ce que le kit a écrit, et les sauvegardes.
 - Pour chaque outil d'IA déjà présent (Claude Code, Copilot, Codex) : une copie des skills dans son dossier de skills, et un bloc délimité dans son fichier d'instructions, qui dit où est le cerveau. Un fichier qui existait est sauvegardé avant, et son contenu est gardé. Un skill du même nom qui n'est pas au kit n'est jamais écrasé.
 
 Tu vois chaque écriture avant qu'elle ait lieu, et tu peux refuser celles qui touchent à ton compte.
@@ -60,6 +60,16 @@ Le skill `my-usage` relève, à la demande, tes sessions, tes tokens, tes outils
 - Ouvre une session dans le dossier de ton cerveau et parle à ton assistant : il lit tes notes avant de répondre.
 - Change ses règles dans `AGENTS.md` quand tu veux.
 - Le kit ne met pas ton cerveau à jour : il t'appartient, tu le fais évoluer toi-même.
+
+## Annuler l'installation
+
+Depuis le dossier du kit (gardé, ou téléchargé de nouveau) :
+
+```
+node install/scripts/uninstall.mjs
+```
+
+montre ce qui serait retiré, sans rien toucher. La même commande avec `--apply` le retire : les skills copiés dans ton compte (sauf ceux que tu as modifiés, qui restent en place), le bloc ajouté à tes fichiers d'instructions (un fichier que tu n'as pas retouché revient à son état d'avant), les réglages posés dans le cerveau s'ils n'ont pas changé, puis le dossier `.brain-kit`. Le dossier de ton cerveau n'est jamais supprimé : tu le gardes, ou tu le supprimes toi-même.
 
 ## Outils pris en charge
 
