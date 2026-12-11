@@ -6,8 +6,9 @@ brain-kit est publié sous la licence [PolyForm Noncommercial 1.0.0](LICENSE). C
 
 - Tout usage non commercial.
 - L'usage personnel : étude, essai, projet personnel, loisir, sans application commerciale prévue.
-- L'usage par une association caritative, un établissement d'enseignement, un organisme public de recherche, de santé ou de sécurité, une organisation de protection de l'environnement ou une administration.
-- Copier, modifier et redistribuer le kit dans ces mêmes cadres, en gardant le texte de la licence et la ligne `Required Notice` du README.
+- L'usage par une organisation caritative, un établissement d'enseignement, un organisme public de recherche, un organisme de sécurité ou de santé publiques, une organisation de protection de l'environnement ou une administration.
+- Redistribuer le kit, en gardant le texte de la licence (ou son adresse) et la ligne `Required Notice` du README.
+- Le modifier ou s'en servir pour créer autre chose, pour l'un des usages ci-dessus.
 
 ## Ce qui demande une licence commerciale
 
@@ -19,7 +20,7 @@ Tout usage qui n'entre pas dans ces cadres, en particulier :
 
 ## Comment l'obtenir
 
-La licence commerciale s'obtient par une mission d'accompagnement avec Tom Duval-Mahé, l'auteur du kit. Quand il accompagne une entreprise, la licence commerciale lui est accordée par écrit, dans le cadre de cette mission.
+La licence commerciale s'obtient par une mission d'accompagnement avec Tom Duval-Mahé, l'auteur du kit. Quand il accompagne une entreprise, la licence commerciale est accordée par écrit à l'entreprise, dans le cadre de cette mission.
 
 ## Contact
 
