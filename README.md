@@ -28,7 +28,7 @@ second-brain/                 le nom et l'emplacement sont à toi
 ├── journal/                  une note par jour, tes réunions
 ├── knowledge/                ta veille et ta boîte de réception
 ├── templates/                la forme de chaque type de note
-└── system/                   tes skills, tes sources externes, deux scripts
+└── system/                   tes skills, tes sources externes, trois scripts
 ```
 
 Douze skills sont livrés : `capture`, `search`, `update-person`, `meeting-notes`, `end-of-day`, `cockpit`, `write-like-me`, `new-skill`, `new-agent`, `sync`, `my-usage`, `weekly-review`. Aucun agent n'est livré : tu crées les tiens quand tu en as besoin.
@@ -42,6 +42,8 @@ Le dossier `example/` montre un cerveau rempli pour une personne inventée.
 - Pour chaque outil d'IA déjà présent (Claude Code, Copilot, Codex) : une copie des skills dans son dossier de skills, et un bloc délimité dans son fichier d'instructions, qui dit où est le cerveau. Un fichier qui existait est sauvegardé avant, et son contenu est gardé. Un skill du même nom qui n'est pas au kit n'est jamais écrasé.
 
 Tu vois chaque écriture avant qu'elle ait lieu, et tu peux refuser celles qui touchent à ton compte.
+
+Pour Claude Code, l'agent te propose aussi un garde-fou facultatif, rangé dans ton cerveau : il refuse qu'un secret (clé, jeton, mot de passe) y soit écrit.
 
 ## Ce que le kit ne lit jamais
 

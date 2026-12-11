@@ -34,10 +34,10 @@ Copies `system/skills/` to `.claude/skills/` and `.agents/skills/` in the brain,
 ## `install/scripts/apply-settings.mjs`
 
 ```
-node install/scripts/apply-settings.mjs [--brain <folder>] [--show] [--force] [--json]
+node install/scripts/apply-settings.mjs [--brain <folder>] [--guard minimal|standard] [--show] [--force] [--json]
 ```
 
-Copies `tool-layers/claude-code/settings.json` to `.claude/settings.json` in the brain. `--show` prints the proposal and writes nothing. The proposal allows the skill copy inside the brain only (`--project-only`); syncing to the account keeps asking for confirmation. An existing, different file is kept unless `--force`, which saves it next to the new one. A written file is recorded in the manifest, with its backup when one was made.
+Copies `tool-layers/claude-code/settings.json` to `.claude/settings.json` in the brain. Without `--guard` the file is copied byte for byte. With `--guard <profile>` it adds the hooks of `tool-layers/claude-code/guard.json` (a `PreToolUse` hook running `node "$CLAUDE_PROJECT_DIR/system/scripts/guard.mjs"`, so no absolute path) and `env.BRAIN_HOOKS` set to the profile; the agent passes it only when the person accepts the guard at step 6. `--show` prints the proposal and writes nothing. The proposal allows the skill copy inside the brain only (`--project-only`); syncing to the account keeps asking for confirmation. An existing, different file is kept unless `--force`, which saves it next to the new one. A written file is recorded in the manifest, with its backup when one was made and its `guard` profile (null without the guard), refreshed on every write.
 
 ## `install/scripts/verify.mjs`
 
@@ -71,6 +71,10 @@ node install/scripts/state.mjs init | show | set <n> <status> [--note "..."] | c
 ```
 
 Keeps the installation state: eleven steps, each `todo`, `in_progress`, `ok`, `blocked` or `not_for_role`. A step cannot start while an earlier one is unsettled; `blocked` and `not_for_role` need a reason. The state starts in `.install-state.json` in the kit folder, then `move` puts it in `system/install-state.json` in the brain (with a generated `install-state.md` view), because the kit is removed at the end. `report` writes `system/install-report.md`. The state never holds an absolute path.
+
+## `brain/system/scripts/guard.mjs`
+
+Optional Claude Code `PreToolUse` hook, wired by `apply-settings --guard`. It lives in the brain because the kit is removed after the installation, and stays standalone. It reads the hook input on stdin and finds the brain from its own location. The profile comes from `BRAIN_HOOKS` (set in the `env` of the brain settings): `off` does nothing; `minimal`, the default and the fallback for an unknown value, denies a `Write`, `Edit`, `MultiEdit` or `NotebookEdit` inside the brain whose added text holds a recognisable secret (`sk-` keys, GitHub, Slack and AWS keys, JWT, Bearer tokens, private keys, `password=` or `mot de passe :` followed by a value with a digit or a symbol), unless that exact match is already in the file; `standard` adds `ask` before a change to the brain's `AGENTS.md` or `.claude/settings.json`, before `rm -r` on a path inside the brain or above it, and before a forced `git push` run inside the brain (`cd` and `git -C` are followed). The deny reason names the kind of secret, never its value. When it lets an action through it prints nothing and never answers `allow`, so the usual permissions still apply; on a malformed input or its own error it exits 0 silently.
 
 ## `brain/system/scripts/usage.mjs`
 
