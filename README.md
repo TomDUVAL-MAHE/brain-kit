@@ -69,7 +69,7 @@ Depuis le dossier du kit (gardé, ou téléchargé de nouveau) :
 node install/scripts/uninstall.mjs
 ```
 
-montre ce qui serait retiré, sans rien toucher. La même commande avec `--apply` le retire : les skills copiés dans ton compte (sauf ceux que tu as modifiés, qui restent en place), le bloc ajouté à tes fichiers d'instructions (tes propres lignes restent, et un fichier que le kit a créé disparaît s'il ne contient rien d'autre), les réglages posés dans le cerveau s'ils n'ont pas changé, puis le dossier `.brain-kit`. Le dossier de ton cerveau n'est jamais supprimé : tu le gardes, ou tu le supprimes toi-même.
+montre ce qui serait retiré, sans rien toucher. La même commande avec `--apply` le retire : les skills copiés dans ton compte (sauf ceux que tu as modifiés, qui restent en place), le bloc ajouté à tes fichiers d'instructions (tes propres lignes restent, et un fichier que le kit a créé disparaît s'il ne contient rien d'autre), puis ce que le kit a écrit dans `.brain-kit` (le dossier part s'il finit vide ; les fichiers du plugin de télémétrie restent). Rien n'est touché dans le dossier de ton cerveau, réglages compris : tu le gardes, ou tu le supprimes toi-même.
 
 ## Outils pris en charge
 

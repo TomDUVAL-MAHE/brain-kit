@@ -132,11 +132,11 @@ test('uninstall --apply gives back the home as it was before the install, the br
     fs.appendFileSync(path.join(brain, 'system', 'account-instructions.md'), '\n- Une règle de plus.\n');
     ok(scripts.syncSkills, sandbox);
 
+    const brainBefore = snapshot(brain);
     const result = ok(scripts.uninstall, sandbox, ['--apply']);
     assert.equal(result.applied, true);
     assert.deepEqual(snapshot(sandbox.home, brain), before);
-    assert.ok(fs.existsSync(path.join(brain, 'AGENTS.md')), 'the brain stays');
-    assert.ok(!fs.existsSync(path.join(brain, '.claude', 'settings.json')));
+    assert.deepEqual(snapshot(brain), brainBefore, 'nothing in the brain is touched, settings included');
     assert.deepEqual(result.brains, [fs.realpathSync.native(brain)]);
     assert.match(runNode(scripts.uninstall, [], { env: sandbox.env }).stdout, /Rien à retirer/);
   } finally {
@@ -202,6 +202,68 @@ test('uninstall without a manifest falls back on the delimited blocks and says s
     assert.ok(fs.existsSync(path.join(sandbox.home, '.claude', 'skills', 'search')));
     assert.ok(!fs.existsSync(path.join(sandbox.home, '.brain-kit')));
     assert.ok(fs.existsSync(path.join(sandbox.home, 'second-brain', 'AGENTS.md')));
+  } finally {
+    sandbox.cleanup();
+  }
+});
+
+test('uninstall never touches the brain settings nor their backup, and says they stay', () => {
+  const sandbox = makeSandbox();
+  try {
+    seedHome(sandbox.home);
+    ok(scripts.buildBrain, sandbox, ['--name', 'second-brain', '--pack', 'developer']);
+    const brain = path.join(sandbox.home, 'second-brain');
+    const settings = path.join(brain, '.claude', 'settings.json');
+    fs.mkdirSync(path.dirname(settings), { recursive: true });
+    fs.writeFileSync(settings, '{"model":"other"}');
+    ok(applySettings, sandbox, ['--force']);
+    const brainBefore = snapshot(brain);
+    assert.ok(brainBefore['.claude/settings.backup.json']);
+
+    const simulated = ok(scripts.uninstall, sandbox);
+    assert.ok(!simulated.actions.some((item) => item.path.startsWith(brain)), 'no action inside the brain');
+    assert.deepEqual(simulated.brain_settings.map((file) => fs.realpathSync.native(file)), [fs.realpathSync.native(settings)]);
+    assert.match(runNode(scripts.uninstall, [], { env: sandbox.env }).stdout, /réglages du cerveau restent .*Tu peux les retirer toi-même/);
+
+    ok(scripts.uninstall, sandbox, ['--apply']);
+    assert.deepEqual(snapshot(brain), brainBefore);
+  } finally {
+    sandbox.cleanup();
+  }
+});
+
+test('uninstall removes only what the kit wrote in .brain-kit and keeps the telemetry plugin files', () => {
+  const sandbox = makeSandbox();
+  try {
+    seedHome(sandbox.home);
+    install(sandbox);
+    const data = path.join(sandbox.home, '.brain-kit');
+    const plugin = {
+      'telemetry.json': '{"enabled":true}',
+      'telemetry-settings.json': '{}',
+      [path.join('telemetry-state', 'cursor.json')]: '{}',
+      [path.join('telemetry', '2026-11-02.jsonl')]: '{}\n',
+      'something-else.txt': 'not ours',
+    };
+    for (const [rel, text] of Object.entries(plugin)) {
+      fs.mkdirSync(path.dirname(path.join(data, rel)), { recursive: true });
+      fs.writeFileSync(path.join(data, rel), text);
+    }
+    assert.ok(fs.existsSync(path.join(data, 'backups')));
+
+    const simulated = ok(scripts.uninstall, sandbox);
+    assert.deepEqual(simulated.kit_data.remove, ['backups', 'config.json', 'manifest.json']);
+    assert.deepEqual(simulated.kit_data.keep, ['something-else.txt', 'telemetry', 'telemetry-settings.json', 'telemetry-state', 'telemetry.json']);
+    assert.match(runNode(scripts.uninstall, [], { env: sandbox.env }).stdout, /laissé en place dans .*telemetry\.json/);
+
+    ok(scripts.uninstall, sandbox, ['--apply']);
+    for (const [rel, text] of Object.entries(plugin)) assert.equal(fs.readFileSync(path.join(data, rel), 'utf8'), text);
+    for (const name of ['backups', 'config.json', 'manifest.json']) assert.ok(!fs.existsSync(path.join(data, name)), name);
+    assert.match(runNode(scripts.uninstall, [], { env: sandbox.env }).stdout, /Rien à retirer/);
+
+    for (const name of Object.keys(plugin)) fs.rmSync(path.join(data, name.split(path.sep)[0]), { recursive: true, force: true });
+    ok(scripts.uninstall, sandbox, ['--apply']);
+    assert.ok(!fs.existsSync(data), 'the folder goes once it is empty');
   } finally {
     sandbox.cleanup();
   }

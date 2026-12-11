@@ -53,17 +53,16 @@ Checks a built brain: expected files, no build token left, no broken internal li
 node install/scripts/uninstall.mjs [--apply] [--json]
 ```
 
-Undoes the installation outside the brain. Without `--apply` it only prints what it would do. It reads `~/.brain-kit/manifest.json`, which `build-brain`, `sync-skills` and `apply-settings` keep up to date: one entry per path written, with its kind (`created`, `block-added`, `modified-with-backup`, `dir-created`), its scope (`account`, `brain`, `kit-data`), a SHA-256 hash after the last write (files: bytes; folders: sorted relative paths and bytes), the backup path and the kit commit (null when the kit is not a git checkout). The first record of a path keeps its kind and backup; later runs only refresh the hash. Files inside the brain are recorded for the record only: the uninstall reads only the settings among them. The manifest code lives in `brain/system/scripts/sync-skills.mjs`, which stays standalone in the brain, and `install/scripts/lib/manifest.mjs` re-exports it.
+Undoes the installation outside the brain. Without `--apply` it only prints what it would do. It reads `~/.brain-kit/manifest.json`, which `build-brain`, `sync-skills` and `apply-settings` keep up to date: one entry per path written, with its kind (`created`, `block-added`, `modified-with-backup`, `dir-created`), its scope (`account`, `brain`, `kit-data`), a SHA-256 hash after the last write (files: bytes; folders: sorted relative paths and bytes), the backup path and the kit commit (null when the kit is not a git checkout). The first record of a path keeps its kind and backup; later runs only refresh the hash. Files inside the brain are recorded for the record only: the uninstall never touches the brain. The manifest code lives in `brain/system/scripts/sync-skills.mjs`, which stays standalone in the brain, and `install/scripts/lib/manifest.mjs` re-exports it.
 
 With `--apply`, in this order:
 
 - in an instruction file, every complete `brain-kit` block is removed with the same marker pairing as the sync. If nothing else is left in a file the kit created, the file is removed; if what is left matches the first backup (trailing whitespace aside), the backup is copied back byte for byte; otherwise the rest of the file is kept as is. This is decided on content, not on the hash, because a later sync refreshes the hash of a file the person may have edited;
 - an account skill copy is removed only if its hash is unchanged; a changed one stays and is reported;
-- the brain settings written by `apply-settings` are removed, or restored from `settings.backup.json`, only if unchanged;
 - folders the sync created are removed when they end up empty, deepest first;
-- `~/.brain-kit` is removed, including the backups and any `telemetry.json` of the plugin.
+- in `~/.brain-kit`, only what the kit writes there is removed (`config.json`, `manifest.json`, `backups/`); the telemetry plugin's files (`telemetry.json`, `telemetry-settings.json`, `telemetry-state/`, `telemetry/`) and anything else stay, and the folder is removed only when it ends up empty.
 
-The brain folder is never removed; the script prints where it is. Without a manifest (an installation made before it existed) the script says so, removes the complete blocks it finds in the instruction files of the three tools, and lists the skill copies it finds (marked `.brain-kit-copy`) without removing them.
+Nothing inside the brain folder is touched, not even `.claude/settings.json` written by `apply-settings` or its `settings.backup.json`: the script prints where the brain and its settings are (`brains` and `brain_settings` in `--json`), and the person removes them if they want. Without a manifest (an installation made before it existed) the script says so, removes the complete blocks it finds in the instruction files of the three tools, and lists the skill copies it finds (marked `.brain-kit-copy`) without removing them.
 
 ## `install/scripts/state.mjs`
 

@@ -6,6 +6,9 @@ import { homeDir, kitDataDir, isDir, isFile } from './lib/platform.mjs';
 import { readConfig } from './lib/brain.mjs';
 import { COPY_MARKER, TOOLS, COMPLETE_BLOCK, removeBlocks, hashPath, readManifest } from './lib/manifest.mjs';
 
+// Only what the kit writes in ~/.brain-kit. Anything else there (the telemetry plugin's files) is not ours.
+const KIT_DATA = ['backups', 'config.json', 'manifest.json'];
+
 const LABELS = {
   remove: 'supprimer',
   restore: 'remettre le fichier d\'avant l\'installation',
@@ -43,21 +46,6 @@ function planSkillCopy(entry) {
   if (!isDir(entry.path)) return action(entry.path, 'absent');
   if (hashPath(entry.path) !== entry.hash) return action(entry.path, 'keep-modified');
   return action(entry.path, 'remove', () => fs.rmSync(entry.path, { recursive: true, force: true }));
-}
-
-// Settings live in the brain: they are undone only when untouched, the rest of the brain stays.
-function planSettings(entry) {
-  const reason = 'réglages posés par le kit dans le cerveau';
-  if (!isFile(entry.path)) return action(entry.path, 'absent');
-  if (hashPath(entry.path) !== entry.hash) return action(entry.path, 'keep-modified', null, reason);
-  if (entry.kind === 'modified-with-backup') {
-    if (!entry.backup || !isFile(entry.backup)) return action(entry.path, 'keep-modified', null, 'sauvegarde introuvable');
-    return action(entry.path, 'restore', () => {
-      fs.copyFileSync(entry.backup, entry.path);
-      fs.rmSync(entry.backup);
-    }, reason);
-  }
-  return action(entry.path, 'remove', () => fs.rmSync(entry.path), reason);
 }
 
 function planCreatedDirs(entries, actions) {
@@ -98,7 +86,6 @@ function plan(home) {
       .filter((entry) => entry.type === 'file')
       .map((entry) => planInstructions(entry.path, { created: entry.kind === 'created', backup: entry.backup })),
     ...account.filter((entry) => entry.kind === 'created' && entry.type === 'dir').map(planSkillCopy),
-    ...entries.filter((entry) => entry.by === 'apply-settings').map(planSettings),
   ];
   // Without a manifest, or for a file the manifest does not list, the delimited block is the only trace left.
   const listed = new Set(entries.map((entry) => entry.path));
@@ -124,8 +111,15 @@ function plan(home) {
   return {
     manifest: Boolean(manifest),
     actions,
-    kit_data: { path: dataDir, exists: isDir(dataDir), contents },
+    kit_data: {
+      path: dataDir,
+      exists: isDir(dataDir),
+      contents,
+      remove: contents.filter((name) => KIT_DATA.includes(name)),
+      keep: contents.filter((name) => !KIT_DATA.includes(name)),
+    },
     brains: [...brains],
+    brain_settings: [...brains].map((brain) => path.join(brain, '.claude', 'settings.json')).filter(isFile),
   };
 }
 
@@ -143,15 +137,21 @@ function humanReport(result) {
   for (const item of result.actions) {
     lines.push(`- ${LABELS[item.action]}${item.reason ? ` (${item.reason})` : ''} : ${item.path}`);
   }
-  if (result.kit_data.exists) {
-    lines.push(`- supprimer le dossier du kit : ${result.kit_data.path} (${result.kit_data.contents.join(', ') || 'vide'})`);
-    if (result.kit_data.contents.includes('telemetry.json')) {
-      lines.push('  telemetry.json appartient au plugin de télémétrie : il part avec ce dossier.');
-    }
+  const data = result.kit_data;
+  if (data.remove.length) lines.push(`- supprimer ce que le kit a écrit dans ${data.path} : ${data.remove.join(', ')}`);
+  if (data.keep.length) {
+    lines.push(`- laissé en place dans ${data.path} : ${data.keep.join(', ')} (n'appartient pas au kit, le plugin de télémétrie par exemple)`);
+  } else if (data.exists) {
+    lines.push(`- supprimer le dossier ${data.path}, vide`);
   }
-  if (!result.actions.length && !result.kit_data.exists) lines.push('Rien à retirer : le kit n\'a rien laissé hors du cerveau.');
+  if (!result.actions.length && !data.remove.length && !(data.exists && !data.keep.length)) {
+    lines.push('Rien à retirer : le kit n\'a rien laissé hors du cerveau.');
+  }
   for (const brain of result.brains) {
     lines.push('', `Le dossier de ton cerveau reste en place : ${brain}. Tu peux le garder, ou le supprimer toi-même.`);
+  }
+  for (const file of result.brain_settings) {
+    lines.push(`Les réglages du cerveau restent aussi : ${file}. Tu peux les retirer toi-même.`);
   }
   return lines;
 }
@@ -167,15 +167,17 @@ function main() {
   if (options.help) {
     return printLines([
       'Usage : node install/scripts/uninstall.mjs [--apply] [--json]',
-      'Retire ce que le kit a posé hors du cerveau : skills copiés, blocs d\'instructions, réglages, dossier .brain-kit.',
-      'Sans --apply, affiche seulement ce qui serait fait. Le dossier du cerveau n\'est jamais supprimé.',
+      'Retire ce que le kit a posé hors du cerveau : skills copiés, blocs d\'instructions, fichiers du kit dans .brain-kit.',
+      'Sans --apply, affiche seulement ce qui serait fait. Rien n\'est touché dans le dossier du cerveau, réglages compris.',
     ]);
   }
   const home = homeDir();
   const planned = plan(home);
   if (options.apply) {
     for (const item of planned.actions) if (item.run) item.run();
-    if (planned.kit_data.exists) fs.rmSync(planned.kit_data.path, { recursive: true, force: true });
+    const data = planned.kit_data;
+    for (const name of data.remove) fs.rmSync(path.join(data.path, name), { recursive: true, force: true });
+    if (data.exists && fs.readdirSync(data.path).length === 0) fs.rmdirSync(data.path);
   }
   const result = {
     ok: true,
