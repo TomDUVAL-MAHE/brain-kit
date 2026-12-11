@@ -4,6 +4,7 @@ import path from 'node:path';
 import { parseArgs, UsageError, fail, printJson, printLines } from './lib/cli.mjs';
 import { homeDir, isDir } from './lib/platform.mjs';
 import { kitRoot, readConfig } from './lib/brain.mjs';
+import { hashPath, kitCommit, recordInManifest } from './lib/manifest.mjs';
 
 const SOURCE = path.join(kitRoot, 'tool-layers', 'claude-code', 'settings.json');
 const TARGET = ['.claude', 'settings.json'];
@@ -51,6 +52,21 @@ function main() {
   if (action !== 'unchanged') {
     fs.mkdirSync(path.dirname(target), { recursive: true });
     fs.writeFileSync(target, proposed);
+    const replaced = action === 'replaced';
+    recordInManifest({
+      home: homeDir(),
+      brainPath: brain,
+      kitCommit: kitCommit(),
+      entries: [{
+        path: target,
+        scope: 'brain',
+        kind: replaced ? 'modified-with-backup' : 'created',
+        type: 'file',
+        hash: hashPath(target),
+        backup: replaced ? path.join(brain, ...BACKUP) : null,
+        by: 'apply-settings',
+      }],
+    });
   }
   if (options.json) return printJson({ ok: true, written: action !== 'unchanged', action, path: target });
   const label = { created: 'écrits', replaced: 'remplacés (ancien fichier gardé à côté)', unchanged: 'déjà en place' }[action];
