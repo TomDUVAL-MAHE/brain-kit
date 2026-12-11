@@ -52,3 +52,7 @@ Par défaut, tu es le concierge de ce second cerveau. C'est un réglage de dépa
 ## Mes préférences
 
 <!-- Ajoute ici tes préférences, une par ligne. L'assistant les lit à chaque session. -->
+
+## Règles apprises
+
+<!-- Les règles que tu as validées, rangées par le skill learn, une par ligne. Une règle propre à un projet va dans sa note. -->

@@ -9,7 +9,7 @@ Le cerveau est le dossier dont le chemin est donné dans les instructions de ton
 
 ## Quand l'utiliser
 
-En fin de semaine, pour regarder comment la personne a travaillé avec l'assistant et ce qui peut s'améliorer.
+En fin de semaine, pour regarder comment la personne a travaillé avec l'assistant et ce qui peut s'améliorer. La revue propose les règles ; le skill `learn` les range dans le cerveau.
 
 ## Étapes
 
@@ -21,14 +21,14 @@ En fin de semaine, pour regarder comment la personne a travaillé avec l'assista
    - **Un skill à créer** : une tâche faite plusieurs fois à la main, avec les mêmes étapes.
    - **Un skill à retirer** : un skill de `system/skills/` jamais lancé sur la période.
    Pour chaque proposition, cite ce qui la justifie (chiffre du script, note du journal). S'il n'y a rien à proposer pour un point, dis-le.
-5. Demande l'accord de la personne pour chaque proposition. Applique seulement celles qu'elle accepte : la règle dans « Mes préférences » de `AGENTS.md`, le skill avec `new-skill`, le retrait en supprimant le dossier du skill puis en lançant `sync`.
+5. Demande l'accord de la personne pour chaque proposition. Applique seulement celles qu'elle accepte : la règle avec le skill `learn`, le skill avec `new-skill`, le retrait en supprimant le dossier du skill puis en lançant `sync`.
 6. Écris la revue dans `journal/YYYY-MM-DD-weekly-review.md`, à la date du jour, avec l'en-tête `type: work`, `created` et `updated`. Sections : chiffres de la semaine, ce qui ressort du journal, propositions, ce qui a été accepté.
 7. Ajoute un lien wiki vers la revue dans la section « Notes » de `journal/journal.md`, et dans la note du jour si elle existe.
 
 ## Ce qu'il écrit
 
 - `journal/YYYY-MM-DD-weekly-review.md` et son lien dans `journal/journal.md`.
-- Seulement avec accord : `AGENTS.md`, un nouveau skill, le retrait d'un skill.
+- Seulement avec accord : la règle rangée par `learn`, un nouveau skill, le retrait d'un skill.
 
 ## Vérifier
 

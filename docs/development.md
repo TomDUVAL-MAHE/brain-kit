@@ -54,3 +54,5 @@ followed by hand-written content. After changing a skill, a brain script or a te
 ## Contract with the telemetry plugin
 
 The kit writes `~/.brain-kit/config.json` as `{ "version": 1, "brain_path": "<absolute path>" }`. The optional telemetry plugin (a separate repository) reads it and writes `~/.brain-kit/telemetry.json`. When that file exists with `"enabled": true`, the `my-usage` and `weekly-review` skills of the brain hand over to the plugin and `usage.mjs` computes nothing. Do not add fields to `config.json`.
+
+The `learn` skill of the brain reads the plugin's `instincts.json` (schema 1), found through `cards_path` in `~/.brain-kit/telemetry.json`, and files the rules of accepted instincts into the brain after the person says yes. It only reads that file: the contract is `docs/instincts-schema.md` in the plugin repository, not repeated here. The ids already filed go to `system/learned.json` in the brain. The plugin's `weekly-review` accepts an instinct; `learn` files it.

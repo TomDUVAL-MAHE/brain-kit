@@ -54,3 +54,7 @@ Par défaut, tu es le concierge de ce second cerveau. C'est un réglage de dépa
 <!-- Ajoute ici tes préférences, une par ligne. L'assistant les lit à chaque session. -->
 - Réponds d'abord en trois lignes au plus ; je demande le détail si j'en ai besoin.
 - Quand tu cites un chiffre, donne la note d'où il vient, par exemple `knowledge/metrics.md`.
+
+## Règles apprises
+
+<!-- Les règles que tu as validées, rangées par le skill learn, une par ligne. Une règle propre à un projet va dans sa note. -->

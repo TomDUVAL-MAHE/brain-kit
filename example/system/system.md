@@ -27,6 +27,7 @@ La source des skills est `system/skills/<name>/SKILL.md`. Après une création o
 - `cockpit` : ouvre, reprend ou ferme le cockpit d'un chantier.
 - `checkpoint` : écrit un point de reprise dans le cockpit actif ou la note du jour.
 - `write-like-me` : rédige un texte dans ton style et apprend de tes corrections.
+- `learn` : range dans le cerveau les règles que tu as validées.
 - `new-skill` : crée un nouveau skill.
 - `new-agent` : aide à écrire un sous-agent.
 - `sync` : recopie les skills vers les dossiers que chaque outil lit.
