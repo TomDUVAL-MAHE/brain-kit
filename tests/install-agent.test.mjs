@@ -4,9 +4,12 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { makeSandbox, runJson, runNode, scripts, kitRoot } from './helpers/sandbox.mjs';
 import { STEPS } from '../install/scripts/lib/steps.mjs';
+import { isTextFile, listTree } from '../install/scripts/lib/brain.mjs';
 
 const applySettings = path.join(kitRoot, 'install', 'scripts', 'apply-settings.mjs');
 const read = (...parts) => fs.readFileSync(path.join(kitRoot, ...parts), 'utf8');
+// The single source of the proposed model and effort: change them there, then follow this file's tests.
+const PROPOSED = JSON.parse(read('tool-layers', 'claude-code', 'settings.json'));
 
 function builtBrain(sandbox) {
   const result = runJson(scripts.buildBrain, ['--name', 'second-brain', '--pack', 'developer'], { env: sandbox.env });
@@ -49,12 +52,41 @@ test('every file and script the install agent is told about exists', () => {
 test('proposed settings name the model and effort and never remove confirmations', () => {
   for (const parts of [['tool-layers', 'claude-code', 'settings.json'], ['.claude', 'settings.json']]) {
     const settings = JSON.parse(read(...parts));
-    assert.equal(settings.model, 'claude-opus-5-5');
-    assert.equal(settings.effortLevel, 'medium');
+    assert.equal(settings.model, PROPOSED.model);
+    assert.equal(settings.effortLevel, PROPOSED.effortLevel);
     assert.ok(Array.isArray(settings.permissions.allow) && settings.permissions.allow.length > 0);
     assert.equal(settings.permissions.defaultMode, undefined);
     assert.ok(!JSON.stringify(settings).toLowerCase().includes('bypass'));
     assert.ok(settings.permissions.allow.every((rule) => !/^Bash\(\*?\)$/.test(rule) && rule !== 'Bash'));
+  }
+});
+
+test('every mention of the proposed model and effort follows tool-layers/claude-code/settings.json', () => {
+  const escape = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  // claude-opus-5-5 is shown to the person as "Opus 5.5".
+  const [family, ...version] = PROPOSED.model.replace(/^claude-/, '').split('-');
+  const label = `${family[0].toUpperCase()}${family.slice(1)} ${version.join('.')}`;
+  const effort = { low: 'faible', medium: 'moyen', high: 'élevé' }[PROPOSED.effortLevel];
+  assert.ok(effort, `add the French name of the effort ${PROPOSED.effortLevel} to this test`);
+
+  const kit = JSON.parse(read('.claude', 'settings.json'));
+  assert.equal(kit.model, PROPOSED.model, 'the kit session settings, .claude/settings.json');
+  assert.equal(kit.effortLevel, PROPOSED.effortLevel, 'the kit session settings, .claude/settings.json');
+  assert.ok(
+    read('install', 'tools', 'claude-code.md').includes(`\`model\` : \`${PROPOSED.model}\`, et \`effortLevel\` : \`${PROPOSED.effortLevel}\``),
+    'install/tools/claude-code.md, step 6',
+  );
+  assert.match(read('AGENTS.md'), new RegExp(`^7\\. \\*\\*Modèle\\.\\*\\* Le réglage proposé est ${escape(label)}, effort ${effort}\\.`, 'm'));
+  assert.match(read('install', 'steps.md'), new RegExp(`le modèle ${escape(label)} en effort ${effort}\\.`));
+
+  const ids = /\bclaude-(?:opus|sonnet|haiku)-[\w-]+/gi;
+  const labels = /\b(?:Opus|Sonnet|Haiku) \d+(?:\.\d+)?/g;
+  for (const rel of listTree(kitRoot).filter((name) => !name.startsWith('.git/') && !name.startsWith('node_modules/'))) {
+    const file = path.join(kitRoot, ...rel.split('/'));
+    if (!isTextFile(file)) continue;
+    const text = fs.readFileSync(file, 'utf8');
+    for (const [found] of text.matchAll(ids)) assert.equal(found, PROPOSED.model, rel);
+    for (const [found] of text.matchAll(labels)) assert.equal(found, label, rel);
   }
 });
 

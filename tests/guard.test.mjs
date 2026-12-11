@@ -187,7 +187,7 @@ test('apply-settings branches the guard only when asked, without an absolute pat
     assert.equal(replaced.json.action, 'replaced');
     const settings = JSON.parse(fs.readFileSync(target, 'utf8'));
     assert.deepEqual(settings, shown);
-    assert.equal(settings.model, 'claude-opus-5-5');
+    assert.equal(settings.model, JSON.parse(fs.readFileSync(proposed, 'utf8')).model);
     const [group] = settings.hooks.PreToolUse;
     assert.match(group.matcher, /Write/);
     assert.match(group.matcher, /Bash/);

@@ -37,6 +37,10 @@ To try the chain by hand without touching your own configuration, redirect the h
 HOME="$(mktemp -d)" node install/scripts/doctor.mjs
 ```
 
+## Changing the proposed model
+
+The model and effort proposed at step 6 come from `tool-layers/claude-code/settings.json`, the single source: `apply-settings` copies it as is. The kit's own `.claude/settings.json` must stay a static file, so it repeats them, and so do `AGENTS.md` (rule 7), `install/steps.md` (step 6) and `install/tools/claude-code.md`. Change the source, then run `npm test`: `tests/install-agent.test.mjs` names every mention that no longer matches.
+
 ## Rebuilding the example
 
 `example/` is the output of
