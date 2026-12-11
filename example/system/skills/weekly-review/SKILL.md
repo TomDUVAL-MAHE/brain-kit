@@ -17,11 +17,11 @@ En fin de semaine, pour regarder comment la personne a travaillé avec l'assista
 2. Sinon, place-toi dans le cerveau et lance `node system/scripts/usage.mjs --days 7`. Rien ne quitte le poste.
 3. Relis les notes de `journal/` des 7 derniers jours : notes du jour, notes de travail, notes de réunion.
 4. Cherche trois choses et PROPOSE-les, sans rien appliquer :
-   - **Une règle à ajouter dans `AGENTS.md`** : une correction que la personne a donnée plusieurs fois.
+   - **Une règle à apprendre** : une correction que la personne a donnée plusieurs fois.
    - **Un skill à créer** : une tâche faite plusieurs fois à la main, avec les mêmes étapes.
    - **Un skill à retirer** : un skill de `system/skills/` jamais lancé sur la période.
    Pour chaque proposition, cite ce qui la justifie (chiffre du script, note du journal). S'il n'y a rien à proposer pour un point, dis-le.
-5. Demande l'accord de la personne pour chaque proposition. Applique seulement celles qu'elle accepte : la règle avec le skill `learn`, le skill avec `new-skill`, le retrait en supprimant le dossier du skill puis en lançant `sync`.
+5. Demande l'accord de la personne pour chaque proposition. Applique seulement celles qu'elle accepte : la règle avec le skill `learn`, qui la montre une dernière fois avant de l'écrire, le skill avec `new-skill`, le retrait en supprimant le dossier du skill puis en lançant `sync`.
 6. Écris la revue dans `journal/YYYY-MM-DD-weekly-review.md`, à la date du jour, avec l'en-tête `type: work`, `created` et `updated`. Sections : chiffres de la semaine, ce qui ressort du journal, propositions, ce qui a été accepté.
 7. Ajoute un lien wiki vers la revue dans la section « Notes » de `journal/journal.md`, et dans la note du jour si elle existe.
 
