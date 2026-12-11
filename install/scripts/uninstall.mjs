@@ -2,7 +2,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { parseArgs, UsageError, fail, printJson, printLines } from './lib/cli.mjs';
-import { homeDir, kitDataDir, isDir, isFile } from './lib/platform.mjs';
+import { homeDir, kitDataDir, isDir, isFile, samePath } from './lib/platform.mjs';
 import { readConfig } from './lib/brain.mjs';
 import { COPY_MARKER, TOOLS, COMPLETE_BLOCK, removeBlocks, hashPath, readManifest } from './lib/manifest.mjs';
 
@@ -17,6 +17,7 @@ const LABELS = {
   'keep-modified': 'laissé en place : modifié depuis l\'installation',
   'keep-dir': 'laissé en place : le dossier n\'est pas vide',
   'keep-found': 'laissé en place : copie du kit trouvée sans manifest, à retirer toi-même si tu veux',
+  refuse: 'laissé en place : le kit n\'écrit pas à cet endroit, le manifest a été modifié',
   absent: 'déjà absent',
 };
 
@@ -33,12 +34,14 @@ function readText(file) {
 function planInstructions(file, { created = false, backup = null } = {}) {
   if (!isFile(file)) return action(file, 'absent');
   const text = readText(file);
-  const stripped = removeBlocks(text);
+  const raw = removeBlocks(text);
+  // The block and the lines around it are written with \n: a file the person keeps in CRLF stays in CRLF.
+  const stripped = text.includes('\r\n') ? raw.replace(/\r?\n/g, '\r\n') : raw;
   if (created && !stripped.trim()) return action(file, 'remove', () => fs.rmSync(file));
   if (backup && isFile(backup) && readText(backup).trimEnd() === stripped.trimEnd()) {
     return action(file, 'restore', () => fs.copyFileSync(backup, file));
   }
-  if (stripped === text) return action(file, 'keep-modified', null, 'aucun bloc complet du kit trouvé');
+  if (raw === text) return action(file, 'keep-modified', null, 'aucun bloc complet du kit trouvé');
   return action(file, 'remove-block', () => fs.writeFileSync(file, stripped));
 }
 
@@ -77,11 +80,32 @@ function skillFolders(home) {
   return [...new Set(Object.values(TOOLS).map((tool) => path.join(home, ...tool.skills)))];
 }
 
+// The folders the sync may create: a tool folder, a skill folder and the folders between it and the home.
+function creatableDirs(home) {
+  const dirs = Object.values(TOOLS).flatMap((tool) => [
+    path.join(home, tool.configDir),
+    ...tool.skills.map((_, i) => path.join(home, ...tool.skills.slice(0, i + 1))),
+  ]);
+  return [...new Set(dirs)];
+}
+
+// The manifest is a file anyone can edit: a path outside the places the kit writes is never removed.
+function kitPlace(entry, home) {
+  const target = path.resolve(entry.path);
+  if (entry.type === 'file') return instructionFiles(home).some((file) => samePath(file, target));
+  if (entry.kind === 'created') return skillFolders(home).some((folder) => samePath(path.dirname(target), folder));
+  return creatableDirs(home).some((dir) => samePath(dir, target));
+}
+
 function plan(home) {
   const manifest = readManifest(home);
   const entries = manifest ? manifest.entries : [];
-  const account = entries.filter((entry) => entry.scope === 'account');
+  const listedAccount = entries.filter((entry) => entry.scope === 'account');
+  const account = listedAccount.filter((entry) => kitPlace(entry, home));
   const actions = [
+    ...listedAccount
+      .filter((entry) => !account.includes(entry))
+      .map((entry) => action(entry.path, 'refuse', null, 'hors des dossiers de skills des outils, de leurs fichiers d\'instructions et de ~/.brain-kit')),
     ...account
       .filter((entry) => entry.type === 'file')
       .map((entry) => planInstructions(entry.path, { created: entry.kind === 'created', backup: entry.backup })),

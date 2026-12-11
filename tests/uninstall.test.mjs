@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { makeSandbox, runJson, runNode, scripts, kitRoot } from './helpers/sandbox.mjs';
+import { hashPath } from '../install/scripts/lib/manifest.mjs';
 
 const applySettings = path.join(kitRoot, 'install', 'scripts', 'apply-settings.mjs');
 const OWN_RULES = '# My own rules\n\nAlways answer briefly.\n';
@@ -264,6 +265,61 @@ test('uninstall removes only what the kit wrote in .brain-kit and keeps the tele
     for (const name of Object.keys(plugin)) fs.rmSync(path.join(data, name.split(path.sep)[0]), { recursive: true, force: true });
     ok(scripts.uninstall, sandbox, ['--apply']);
     assert.ok(!fs.existsSync(data), 'the folder goes once it is empty');
+  } finally {
+    sandbox.cleanup();
+  }
+});
+
+test('uninstall keeps the CRLF line endings of an instruction file that uses them', () => {
+  const sandbox = makeSandbox();
+  try {
+    const rules = path.join(sandbox.home, '.claude', 'CLAUDE.md');
+    fs.mkdirSync(path.dirname(rules), { recursive: true });
+    fs.writeFileSync(rules, '# Mine\r\n\r\nRule one.\r\n');
+    install(sandbox);
+    fs.appendFileSync(rules, '\r\nRule after.\r\n');
+
+    const result = ok(scripts.uninstall, sandbox, ['--apply']);
+    assert.equal(result.actions.find((item) => item.path === rules).action, 'remove-block');
+    assert.equal(fs.readFileSync(rules, 'utf8'), '# Mine\r\n\r\nRule one.\r\n\r\nRule after.\r\n');
+  } finally {
+    sandbox.cleanup();
+  }
+});
+
+test('uninstall refuses a manifest path outside the places the kit writes, and says so', () => {
+  const sandbox = makeSandbox();
+  try {
+    seedHome(sandbox.home);
+    install(sandbox);
+    const documents = path.join(sandbox.home, 'Documents');
+    const file = path.join(documents, 'notes.md');
+    const project = path.join(documents, 'project');
+    const empty = path.join(documents, 'empty');
+    const parent = path.join(sandbox.home, '.claude', 'skills', '..');
+    fs.mkdirSync(project, { recursive: true });
+    fs.mkdirSync(empty);
+    fs.writeFileSync(file, '');
+    fs.writeFileSync(path.join(project, 'main.c'), 'int main(void) { return 0; }\n');
+    const data = manifest(sandbox);
+    data.entries.push(
+      { path: file, scope: 'account', kind: 'created', type: 'file', hash: hashPath(file), backup: null, by: 'sync-skills' },
+      { path: project, scope: 'account', kind: 'created', type: 'dir', hash: hashPath(project), backup: null, by: 'sync-skills' },
+      { path: parent, scope: 'account', kind: 'created', type: 'dir', hash: hashPath(parent), backup: null, by: 'sync-skills' },
+      { path: empty, scope: 'account', kind: 'dir-created', type: 'dir', hash: null, backup: null, by: 'sync-skills' },
+    );
+    fs.writeFileSync(path.join(sandbox.home, '.brain-kit', 'manifest.json'), JSON.stringify(data));
+
+    const refused = [file, project, parent, empty];
+    const simulated = ok(scripts.uninstall, sandbox);
+    for (const target of refused) assert.equal(simulated.actions.find((item) => item.path === target)?.action, 'refuse', target);
+    assert.match(runNode(scripts.uninstall, [], { env: sandbox.env }).stdout, /laissé en place : le kit n'écrit pas à cet endroit/);
+    const result = ok(scripts.uninstall, sandbox, ['--apply']);
+    for (const target of refused) assert.equal(result.actions.find((item) => item.path === target).action, 'refuse');
+    for (const target of [file, project, empty, path.join(sandbox.home, '.claude', 'skills', 'capture')]) {
+      assert.ok(fs.existsSync(target), target);
+    }
+    assert.ok(!fs.existsSync(path.join(sandbox.home, '.claude', 'skills', 'search')), 'the kit copies still go');
   } finally {
     sandbox.cleanup();
   }
