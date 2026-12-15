@@ -26,7 +26,7 @@ test('the root instructions start with the guard and keep CLAUDE.md to one impor
   assert.equal(read('brain', 'CLAUDE.md').trim(), '@AGENTS.md');
 });
 
-test('steps.md describes the eleven steps of the state script, in order, each with a criterion', () => {
+test('steps.md describes the thirteen steps of the state script, in order, each with a criterion', () => {
   const steps = read('install', 'steps.md');
   const headings = [...steps.matchAll(/^## Étape (\d+) : (.+)$/gm)].map((match) => [Number(match[1]), match[2]]);
   assert.deepEqual(headings, STEPS.map((step) => [step.id, step.title]));

@@ -72,7 +72,7 @@ Nothing inside the brain folder is touched, not even `.claude/settings.json` wri
 node install/scripts/state.mjs init | show | set <n> <status> [--note "..."] | choice <key> <value> | move [--brain <folder>] | report
 ```
 
-Keeps the installation state: eleven steps, each `todo`, `in_progress`, `ok`, `blocked` or `not_for_role`. A step cannot start while an earlier one is unsettled; `blocked` and `not_for_role` need a reason. The state starts in `.install-state.json` in the kit folder, then `move` puts it in `system/install-state.json` in the brain (with a generated `install-state.md` view), because the kit is removed at the end. `report` writes `system/install-report.md`. The state never holds an absolute path.
+Keeps the installation state: thirteen steps, each `todo`, `in_progress`, `ok`, `blocked` or `not_for_role`. A step cannot start while an earlier one is unsettled; `blocked` and `not_for_role` need a reason. The state starts in `.install-state.json` in the kit folder, then `move` puts it in `system/install-state.json` in the brain (with a generated `install-state.md` view), because the kit is removed at the end. `report` writes `system/install-report.md`. The state never holds an absolute path.
 
 ## `brain/system/scripts/guard.mjs`
 
@@ -105,6 +105,37 @@ node system/scripts/backup.mjs restore --from <file.bundle> --to <folder> [--jso
 `schedule` defaults to `<OneDriveCommercial or OneDrive>/brain-kit-backups/<brain folder name>`. On Windows it registers a task with `schtasks /Create /XML`, as the current user, without elevation: daily trigger, `StartWhenAvailable`, allowed on battery, action `conhost.exe --headless "<node>" "<backup.mjs>" run` so that no window opens. On macOS and Linux it only stores the settings for now. `--dry-run` writes nothing and returns the task XML.
 
 `restore` clones the bundle into an empty or missing folder, removes the `origin` remote the clone points to, and writes `~/.brain-kit/config.json` when it is missing or points to a brain that no longer exists.
+
+## `install/scripts/socle-init.mjs`
+
+```
+node install/scripts/socle-init.mjs --to <folder> --admin "<name>" [--date YYYY-MM-DD] [--dry-run] [--json]
+```
+
+Copies `socle-template/` into an empty or missing folder, with `<name>` as the first person allowed on the whole base (`AUTORISES.md`). The template folders other than `_gabarits/`, `_propositions/`, `_historique/` and the root files are a starting point that each company adapts.
+
+## `brain/system/scripts/socle.mjs`
+
+Standalone, it stays in the brain. Settings live in `~/.brain-kit/socle.json` (`share`, `author`, result of the last refresh, task name); proposals made while the share is unreachable wait in `~/.brain-kit/socle-propositions/`.
+
+```
+node system/scripts/socle.mjs config --share <folder> --author "<name>"
+node system/scripts/socle.mjs pull | push | list | status
+node system/scripts/socle.mjs propose --doc <path.md> --subject "<subject>" --body <file> [--dry-run]
+node system/scripts/socle.mjs validate --proposal <file> [--dry-run]
+node system/scripts/socle.mjs apply --proposal <file> --content <file> [--dry-run]
+node system/scripts/socle.mjs reject --proposal <file> --reason "<why>"
+node system/scripts/socle.mjs check [--mirror]
+node system/scripts/socle.mjs schedule [--time 12:00] [--dry-run] | unschedule
+```
+
+- `pull` mirrors the text files of the share (`.md`, `.txt`, `.csv`, `.json`, `.yml`, `.yaml`; not `_propositions/` nor `_historique/`) into `socle/` of the brain, read-only, and removes what disappeared. Other files are listed with their share path in `socle/_hors-copie.md`. It first sends the proposals waiting on the machine. The share gets `--timeout` milliseconds (8000 by default) to answer; past that, the last copy stays and the failure is recorded.
+- `propose` refuses a path outside the base, under a `_` folder or not ending in `.md`, and any text where the filter finds a password, a key or token, a French social security number, an IBAN, a phone number or an email address. It writes `_propositions/YYYY-MM-DD-<author>-<subject>.md`.
+- Rights, checked by `validate`, `apply` and `reject`: the author must be in `autorises` of the target document or of `AUTORISES.md`; `apply` also accepts a proposal whose `valide_par` (with `valide_le`) is such a person. Only people of `AUTORISES.md` create a document or change `autorises` and `referent`; for anyone else these two fields are kept from the current version.
+- `apply` copies the current version to `_historique/<document path without .md>/YYYY-MM-DD-HHMMSS.md`, writes the new content with `modifie_le`, `modifie_par` and `version` updated and the required fields checked, adds a line under the marker of `CHANGELOG.md`, and moves the proposal to `_propositions/_appliquees/`.
+- `schedule` registers the Windows task `brain-kit-socle` (at logon after two minutes, and daily), same principles as the backup task.
+
+`brain/system/scripts/lib/` holds what the two scheduled scripts share: the Windows task XML and `schtasks` calls, and a small YAML header reader and writer.
 
 ## `brain/system/scripts/usage.mjs`
 

@@ -1,6 +1,6 @@
 # Les tests de la personne
 
-Tu les fais passer à l'étape 10. Chaque test a un geste, fait par la personne, et un critère auquel on répond par oui ou par non. Tu vérifies le fichier produit, la personne confirme, et tu dis en une phrase ce que le test vient de prouver.
+Tu les fais passer à l'étape 12. Chaque test a un geste, fait par la personne, et un critère auquel on répond par oui ou par non. Tu vérifies le fichier produit, la personne confirme, et tu dis en une phrase ce que le test vient de prouver.
 
 Les tests se font dans une session ouverte sur le dossier du cerveau, pas dans le kit. « Session neuve » veut dire : une nouvelle conversation, pour prouver que la réponse vient des notes et pas de la mémoire de la conversation.
 

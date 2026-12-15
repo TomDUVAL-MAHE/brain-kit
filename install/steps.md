@@ -1,4 +1,4 @@
-# Les onze étapes de l'installation
+# Les treize étapes de l'installation
 
 Chaque étape a un but, ce que tu fais, les scripts à lancer, un critère vérifiable et ce qu'il faut faire si elle bloque. Tu notes le résultat avec `node install/scripts/state.mjs set <n> <état>` : `ok`, `blocked --note "raison"` ou `not_for_role --note "raison"`. Passe l'étape à `in_progress` quand tu la commences.
 
@@ -6,7 +6,7 @@ Toutes les commandes se lancent depuis le dossier du kit. Avant la toute premiè
 
 ## Si la séance doit s'arrêter
 
-Les étapes 1 à 4 et l'étape 8 font le cerveau : fais-les en priorité, dans l'ordre. Les étapes 5, 6, 7 et 9 peuvent être marquées `blocked` avec la raison « à reprendre » et reprises à la session suivante. L'étape 10 peut se faire en deux fois. L'étape 11 ne se fait que quand tout le reste est réglé.
+Les étapes 1 à 4 et l'étape 10 font le cerveau : fais-les en priorité, dans l'ordre. Les étapes 5 à 9 et 11 peuvent être marquées `blocked` avec la raison « à reprendre » et reprises à la session suivante. L'étape 12 peut se faire en deux fois. L'étape 13 ne se fait que quand tout le reste est réglé.
 
 ## Étape 1 : Accueil
 
@@ -14,7 +14,7 @@ Les étapes 1 à 4 et l'étape 8 font le cerveau : fais-les en priorité, dans l
 
 **Ce que tu fais.**
 1. Lance `node install/scripts/state.mjs init`.
-2. Présente-toi en deux phrases. Annonce les onze étapes par leur nom.
+2. Présente-toi en deux phrases. Annonce les treize étapes par leur nom.
 3. Dis ce que tu vas lire sur le poste à l'étape 2, et ce que tu ne liras jamais (résume `install/inventory.md`).
 4. Demande : « Tu es à l'aise avec le terminal et git, ou tu préfères que je lance les commandes et que je t'explique ? » Note la réponse : `node install/scripts/state.mjs choice comfort guided` ou `choice comfort autonomous`.
 5. Demande l'accord pour commencer.
@@ -121,7 +121,41 @@ Les étapes 1 à 4 et l'étape 8 font le cerveau : fais-les en priorité, dans l
 
 **Si ça bloque.** Un connecteur refusé par l'entreprise, ou un compte qui manque : `blocked` avec la raison. Si la personne n'utilise aucun de ces outils : `not_for_role` avec la raison.
 
-## Étape 8 : Qui je suis
+## Étape 8 : Socle d'entreprise : lecture
+
+**But.** Le cerveau lit la base commune de l'entreprise (son fonctionnement, ses applis, ses designs, ses clients), dans une copie locale tenue à jour, sans la mêler aux notes de la personne.
+
+**Ce que tu fais.**
+1. Cherche le chemin du socle dans `company.md` (une ligne `Socle : <chemin>`). Sinon, demande à la personne si son entreprise a un socle commun, et où il est. Si elle n'en a pas : `state.mjs set 8 not_for_role --note "pas de socle dans l'entreprise"`, puis passe à l'étape 9, qui sera aussi `not_for_role`.
+2. Ce chemin ne s'écrit ni dans le kit, ni dans une note du cerveau : seulement dans le réglage du poste. Note-le : `node "<cerveau>/system/scripts/socle.mjs" config --share "<chemin>"`. Il écrit `.brain-kit/socle.json` dans le dossier personnel.
+3. Si le dossier du socle est vide, c'est que l'entreprise ne l'a pas encore créé. Seule la personne qui en est responsable le crée, après un oui explicite, puisque c'est une écriture sur le partage : montre `node install/scripts/socle-init.mjs --to "<chemin>" --admin "<son nom>" --dry-run`, puis relance sans `--dry-run`.
+4. Explique la copie en deux phrases : elle va dans le dossier `socle/` du cerveau, en lecture seule, ignorée par git et par la sauvegarde ; seuls les fichiers texte sont copiés, les autres (maquettes, images) restent sur le partage et sont listés dans `socle/_hors-copie.md`. Puis récupère-la : `node "<cerveau>/system/scripts/socle.mjs" pull`.
+5. Ouvre `socle/README.md`, puis un document du socle, et cite son `resume` et sa date `modifie_le` à la personne.
+6. Mise à jour automatique : montre `socle.mjs schedule --dry-run`, puis, avec son accord, `socle.mjs schedule`. Sous Windows, une tâche `brain-kit-socle` met la copie à jour à l'ouverture de session et chaque jour à 12h, sans fenêtre et sans droits d'administrateur ; hors du réseau de l'entreprise, elle échoue sans bruit et la dernière copie reste lisible. Sous macOS et Linux, la mise à jour se lance à la main ou par le skill `socle`.
+7. Note `state.mjs choice socle_refresh scheduled`, `manual` ou `refused`.
+
+**Critère.** `node "<cerveau>/system/scripts/socle.mjs" status` montre une copie locale d'au moins un fichier, et le choix `socle_refresh` est noté. Puis `state.mjs set 8 ok`.
+
+**Si ça bloque.** Partage injoignable (télétravail, droits manquants) : `blocked` avec le message de `pull`, à reprendre sur le réseau de l'entreprise. Ne contourne pas un refus d'accès.
+
+## Étape 9 : Socle d'entreprise : remontée
+
+**But.** La personne sait faire remonter un changement au socle, et son assistant sait qui elle est pour faire respecter les droits.
+
+**Ce que tu fais.**
+1. Si l'étape 8 est `not_for_role` ou `blocked`, mets l'étape 9 dans le même état, avec la même raison.
+2. Explique le circuit en quatre phrases :
+   - quand la personne change une appli, un design ou un client, son assistant le repère en fin de journée (skill `end-of-day`) ou à la demande (skill `socle`), et propose « à remonter au socle ? » ;
+   - rien ne part sans son oui, et la proposition est filtrée : aucune donnée de patient, aucun secret, rien de personnel ;
+   - une personne autorisée sur le document l'applique, ou la valide pour qu'une autre l'applique ; l'ancienne version est gardée et le journal du socle dit qui a changé quoi ;
+   - les droits sont tenus par l'assistant de chacun : il refuse d'appliquer une proposition si la personne n'est pas autorisée et qu'aucune personne autorisée ne l'a validée.
+3. Demande son nom, écrit comme dans le socle (les listes `autorises`), et note-le : `socle.mjs config --author "Prénom Nom"`.
+4. Fais une proposition d'essai, sans l'envoyer : choisis avec la personne un petit changement réel sur un document du socle, écris-le dans un fichier temporaire hors du cerveau, puis `socle.mjs propose --doc <chemin> --subject "<sujet>" --body <fichier> --dry-run`. Montre le fichier qui partirait. Envoie-le pour de vrai seulement si elle le veut.
+5. Dis-lui si elle est autorisée quelque part (son nom dans `socle/AUTORISES.md` ou dans `autorises` d'un document). Si oui, montre `socle.mjs list`, et `socle.mjs check` pour voir les en-têtes à compléter.
+
+**Critère.** `socle.mjs status` affiche le nom de la personne, et une proposition d'essai a été montrée. Puis `state.mjs set 9 ok`.
+
+## Étape 10 : Qui je suis
 
 **But.** Le cerveau sait qui est la personne.
 
@@ -131,9 +165,9 @@ Les étapes 1 à 4 et l'étape 8 font le cerveau : fais-les en priorité, dans l
 3. Écris `me/who-i-am.md` dans le cerveau, puis `me/goals.md` et `me/how-i-work.md` si la personne a répondu à leurs questions. Retire les lignes d'aide en italique des sections remplies.
 4. Montre le résultat et demande à la personne de le relire. Corrige ce qu'elle veut.
 
-**Critère.** `node install/scripts/verify.mjs --require-profile` sort avec le code 0 (les cinq sections de `who-i-am.md` sont remplies) et la personne a validé le texte. Puis `state.mjs set 8 ok`.
+**Critère.** `node install/scripts/verify.mjs --require-profile` sort avec le code 0 (les cinq sections de `who-i-am.md` sont remplies) et la personne a validé le texte. Puis `state.mjs set 10 ok`.
 
-## Étape 9 : Suivi d'usage
+## Étape 11 : Suivi d'usage
 
 **But.** La personne sait voir son propre usage de l'assistant, et décide si elle veut le plugin de télémétrie.
 
@@ -145,24 +179,24 @@ Les étapes 1 à 4 et l'étape 8 font le cerveau : fais-les en priorité, dans l
 5. Demande si elle accepte de montrer son relevé à la personne qui l'accompagne pendant l'installation. Note `state.mjs choice usage_sharing accepted` ou `refused`.
 6. Propose la revue de la semaine : le skill `weekly-review`, lancé à la main, ou par une tâche planifiée de l'application (voir la fiche de l'outil). Note `state.mjs choice weekly_review scheduled`, `manual` ou `refused`.
 
-**Critère.** Un relevé s'est affiché, et les choix `telemetry_plugin` et `usage_sharing` sont notés. Si le plugin est accepté, le fichier `telemetry.json` existe dans le dossier `.brain-kit` du dossier personnel. Puis `state.mjs set 9 ok`.
+**Critère.** Un relevé s'est affiché, et les choix `telemetry_plugin` et `usage_sharing` sont notés. Si le plugin est accepté, le fichier `telemetry.json` existe dans le dossier `.brain-kit` du dossier personnel. Puis `state.mjs set 11 ok`.
 
-## Étape 10 : Tests
+## Étape 12 : Tests
 
 **But.** La personne a vu son cerveau marcher, de ses propres mains.
 
 **Ce que tu fais.** Fais passer les tests de `install/tests.md`, un par un. Pour chacun : la personne fait le geste, tu vérifies le fichier produit, elle confirme, et tu dis en une phrase ce que le test vient de prouver. Les tests se font dans une session ouverte sur le cerveau, pas dans le kit : garde cette session du kit pour noter les résultats.
 
-**Critère.** Chaque test est passé, ou noté comme non fait avec sa raison dans la note de l'étape : `state.mjs set 10 ok --note "tests 1 à 8 passés"`.
+**Critère.** Chaque test est passé, ou noté comme non fait avec sa raison dans la note de l'étape : `state.mjs set 12 ok --note "tests 1 à 8 passés"`.
 
-## Étape 11 : Clôture
+## Étape 13 : Clôture
 
 **But.** L'installation est finie, le compte rendu est dans le cerveau, la personne sait quoi faire demain.
 
 **Ce que tu fais.**
 1. Explique le quotidien, en cinq points : parler au concierge dans une session ouverte sur le cerveau ; ouvrir un cockpit pour un chantier (skill `cockpit`) ; finir la journée avec `end-of-day` ; créer un skill ou un agent (`new-skill`, `new-agent`) ; changer les règles dans `AGENTS.md`.
 2. Demande à la personne d'ouvrir une nouvelle session dans le dossier du cerveau, hors du kit, et de demander « qui suis-je ? ». La réponse doit venir de `me/who-i-am.md`.
-3. Quand c'est bon : `node install/scripts/state.mjs set 11 ok`.
+3. Quand c'est bon : `node install/scripts/state.mjs set 13 ok`.
 4. Écris le compte rendu : `node install/scripts/state.mjs report`. Il crée `system/install-report.md` dans le cerveau.
 5. Valide le tout dans git, depuis le dossier du cerveau, en dernier : `git add -A` puis `git commit -m "Fin de l'installation"`.
 6. Alors seulement, propose de retirer le dossier du kit : le cerveau se suffit à lui-même. C'est la personne qui supprime le dossier, quand elle veut. Dis-lui aussi comment annuler l'installation si besoin : depuis le dossier du kit, gardé ou téléchargé de nouveau, `node install/scripts/uninstall.mjs` montre ce qui serait retiré hors du cerveau, et la même commande avec `--apply` le retire ; le dossier du cerveau reste en place.

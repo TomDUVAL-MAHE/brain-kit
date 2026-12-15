@@ -39,7 +39,7 @@ test('the whole chain runs in a redirected home: doctor, build-brain, sync-skill
   }
 });
 
-test('the eleven steps can be played end to end with the commands steps.md gives', () => {
+test('the thirteen steps can be played end to end with the commands steps.md gives', () => {
   const sandbox = makeSandbox();
   try {
     fs.mkdirSync(path.join(sandbox.home, '.claude'));
@@ -89,20 +89,42 @@ test('the eleven steps can be played end to end with the commands steps.md gives
 
     state('set', '7', 'not_for_role', '--note', "aucun de ces outils n'est utilisé");
 
+    const socle = path.join(sandbox.root, 'partage', 'socle-ia');
+    fs.mkdirSync(path.dirname(socle));
+    const socleScript = path.join(brain, 'system', 'scripts', 'socle.mjs');
+    ok(scripts.socleInit, ['--to', socle, '--admin', 'Sam Example', '--dry-run']);
+    assert.ok(!fs.existsSync(socle));
+    ok(scripts.socleInit, ['--to', socle, '--admin', 'Sam Example']);
+    ok(socleScript, ['config', '--share', socle]);
+    ok(socleScript, ['pull']);
+    assert.ok(fs.existsSync(path.join(brain, 'socle', 'README.md')));
+    assert.ok(ok(socleScript, ['status']).mirror_files > 0);
+    assert.equal(ok(socleScript, ['schedule', '--dry-run']).dry_run, true);
+    state('choice', 'socle_refresh', 'manual');
+    state('set', '8', 'ok');
+
+    ok(socleScript, ['config', '--author', 'Sam Example']);
+    const body = path.join(sandbox.root, 'essai.md');
+    fs.writeFileSync(body, '## Ce qui change\n\nUne ligne.\n');
+    assert.equal(ok(socleScript, ['propose', '--doc', 'applis/essai.md', '--subject', 'Essai', '--body', body, '--dry-run']).dry_run, true);
+    assert.deepEqual(fs.readdirSync(path.join(socle, '_propositions')), ['README.md']);
+    assert.equal(ok(socleScript, ['status']).author, 'Sam Example');
+    state('set', '9', 'ok');
+
     const profile = path.join(brain, 'me', 'who-i-am.md');
     fs.writeFileSync(profile, fs.readFileSync(profile, 'utf8').replace(/^\*.*\*$/gm, "Une réponse donnée pendant l'entretien."));
     ok(scripts.verify, ['--require-profile']);
-    state('set', '8', 'ok');
+    state('set', '10', 'ok');
 
     assert.equal(ok(path.join(brain, 'system', 'scripts', 'usage.mjs')).delegated, false);
     state('choice', 'telemetry_plugin', 'refused');
     state('choice', 'usage_sharing', 'accepted');
     state('choice', 'weekly_review', 'manual');
-    state('set', '9', 'ok');
+    state('set', '11', 'ok');
 
-    state('set', '10', 'ok', '--note', 'tests 1 à 4, 7 et 8 passés ; 5 et 6 non faits : pas de connecteur');
+    state('set', '12', 'ok', '--note', 'tests 1 à 4, 7 et 8 passés ; 5 et 6 non faits : pas de connecteur');
 
-    const end = state('set', '11', 'ok');
+    const end = state('set', '13', 'ok');
     assert.equal(end.done, true);
     assert.deepEqual(end.to_retry, []);
     state('report');

@@ -28,7 +28,7 @@ Il te faut l'application Claude (ou Claude Code), git, et Node 20 ou plus. S'il 
 2. Ouvre le dossier décompressé dans l'application Claude (onglet Code) ou dans Claude Code.
 3. Dis : **« installe mon second cerveau »**.
 
-L'agent fait le reste avec toi : accueil, inventaire du poste, choix (ton métier, le nom du cerveau, son emplacement), construction, lecteur de notes, réglages de l'outil, connecteurs, entretien « qui je suis », suivi d'usage, tests, clôture.
+L'agent fait le reste avec toi : accueil, inventaire du poste, choix (ton métier, le nom du cerveau, son emplacement), construction, lecteur de notes, réglages de l'outil, connecteurs, socle d'entreprise (lecture, puis remontée), entretien « qui je suis », suivi d'usage, tests, clôture.
 
 Le kit marche sous Windows, macOS et Linux, pour trois métiers : développeur, designer, produit.
 
@@ -124,10 +124,11 @@ second-brain/                 le nom et l'emplacement sont à toi
 ├── journal/                  une note par jour, tes réunions
 ├── knowledge/                ta veille et ta boîte de réception
 ├── templates/                la forme de chaque type de note
-└── system/                   tes skills, tes sources externes, quatre scripts
+├── socle/                    la copie en lecture seule du socle de ton entreprise, s'il en a un
+└── system/                   tes skills, tes sources externes, cinq scripts
 ```
 
-Quinze skills sont livrés : `capture`, `search`, `update-person`, `meeting-notes`, `end-of-day`, `cockpit`, `checkpoint`, `write-like-me`, `learn`, `new-skill`, `new-agent`, `sync`, `my-usage`, `weekly-review`, `backup`. Le volet relation client ajoute `client-log`. Aucun agent n'est livré : tu crées les tiens quand tu en as besoin.
+Seize skills sont livrés : `capture`, `search`, `update-person`, `meeting-notes`, `end-of-day`, `cockpit`, `checkpoint`, `write-like-me`, `learn`, `new-skill`, `new-agent`, `sync`, `my-usage`, `weekly-review`, `backup`, `socle`. Le volet relation client ajoute `client-log`. Aucun agent n'est livré : tu crées les tiens quand tu en as besoin.
 
 Tu peux combiner plusieurs métiers, et ajouter un volet relation client (une fiche par client, ses demandes, vos échanges) si tu suis des clients. Un seul métier reste le cas le plus simple.
 
@@ -139,6 +140,7 @@ Le dossier `example/` montre un cerveau rempli pour une personne inventée.
 - Un dossier `.brain-kit` dans ton dossier personnel : un fichier `config.json` qui donne le chemin du cerveau, un fichier `manifest.json` qui liste ce que le kit a écrit, et les sauvegardes.
 - Pour chaque outil d'IA déjà présent (Claude Code, Copilot, Codex) : une copie des skills dans son dossier de skills, et un bloc délimité dans son fichier d'instructions, qui dit où est le cerveau. Un fichier qui existait est sauvegardé avant, et son contenu est gardé. Un skill du même nom qui n'est pas au kit n'est jamais écrasé.
 
+- Si ton entreprise a un socle : un fichier `socle.json` dans `.brain-kit` (le chemin du socle et ton nom), le dossier `socle/` dans ton cerveau, les propositions en attente dans `.brain-kit/socle-propositions`, et, sous Windows, une tâche planifiée `brain-kit-socle`.
 - Si tu acceptes la sauvegarde : un fichier `backup.json` dans `.brain-kit`, les fichiers de sauvegarde dans le dossier choisi, et, sous Windows, une tâche planifiée `brain-kit-sauvegarde` dans ton compte.
 
 Tu vois chaque écriture avant qu'elle ait lieu, et tu peux refuser celles qui touchent à ton compte.
@@ -165,6 +167,18 @@ git clone "<dossier de sauvegarde>/cerveau-AAAA-MM-JJ-HHMM.bundle" "<nouveau dos
 Puis, dans le nouveau dossier : `git remote remove origin` (le clone pointe encore vers le fichier de sauvegarde), et `node system/scripts/sync-skills.mjs` pour que tes outils retrouvent le cerveau. Si un cerveau est encore là, le skill `backup` fait tout ça pour toi (`backup.mjs restore --from "<fichier>" --to "<nouveau dossier>"`).
 
 Pour arrêter la sauvegarde quotidienne : `node system/scripts/backup.mjs unschedule`. Les copies déjà faites restent.
+
+## Socle d'entreprise
+
+Si ton entreprise a une base commune (son fonctionnement, ses applis, ses designs, ses clients), ton cerveau s'y relie sans la mêler à tes notes :
+
+- **Lecture.** Une copie en lecture seule arrive dans le dossier `socle/` de ton cerveau, et se met à jour chaque jour et à l'ouverture de ta session. Elle n'entre ni dans git ni dans la sauvegarde. Hors du réseau de l'entreprise, la dernière copie reste lisible.
+- **Remontée.** Quand tu changes une appli, un design ou un client, ton assistant te propose en fin de journée de le faire remonter. Rien ne part sans ton oui, et un filtre retient les secrets et les données personnelles. La proposition arrive dans le dossier `_propositions/` du socle.
+- **Droits.** Chaque document dit qui peut le modifier (`autorises`). C'est l'assistant de chacun qui fait respecter ces droits : il n'applique une proposition que pour une personne autorisée, ou une fois qu'une personne autorisée l'a validée. L'ancienne version est gardée dans `_historique/`, et `CHANGELOG.md` dit qui a changé quoi.
+
+Le chemin du socle n'est jamais écrit dans le kit : l'agent te le demande à l'installation, ou le lit dans le fichier `company.md` de ton entreprise. Un socle vide se crée avec `node install/scripts/socle-init.mjs --to "<dossier>" --admin "<ton nom>"`. Chaque document du socle commence par un en-tête lisible par n'importe quelle IA : `titre`, `resume`, `modifie_le`, `modifie_par`, `autorises`, `referent`, `statut`, et en option `version`, `prochaine_revue`, `confidentialite`, `liens`.
+
+Le partage réseau n'a pas d'historique propre : `_historique/` et le journal en tiennent lieu. Une autre voie, non prévue par le kit pour l'instant, serait un dépôt git sur le partage, sans compte GitHub.
 
 ## Ce que le kit ne lit jamais
 

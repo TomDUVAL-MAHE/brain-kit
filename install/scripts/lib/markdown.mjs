@@ -2,7 +2,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const SKIPPED_DIRS = new Set(['.git', '.claude', '.agents', '.github', '.obsidian', 'node_modules']);
-const SKIPPED_PATHS = new Set(['system/telemetry']);
+// socle/ is a read-only copy of the company base: its notes follow the base's rules, not the brain's.
+const SKIPPED_PATHS = new Set(['system/telemetry', 'socle']);
+const LINK_TARGET_SKIPPED_PATHS = new Set(['system/telemetry']);
 
 export function splitFrontmatter(text) {
   const match = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/.exec(text);
@@ -63,9 +65,11 @@ export function walkFiles(root, { skipDirs = SKIPPED_DIRS, skipPaths = SKIPPED_P
 
 export function brokenLinks(root) {
   const files = walkFiles(root);
-  const all = new Set(files);
+  // A note may link to a document of socle/, so its files count as link targets.
+  const targets = walkFiles(root, { skipPaths: LINK_TARGET_SKIPPED_PATHS });
+  const all = new Set(targets);
   const byBasename = new Map();
-  for (const rel of files) {
+  for (const rel of targets) {
     const base = path.posix.basename(rel);
     for (const key of [base, base.replace(/\.md$/, '')]) {
       if (!byBasename.has(key)) byBasename.set(key, []);

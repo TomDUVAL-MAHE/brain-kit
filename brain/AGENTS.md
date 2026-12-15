@@ -14,6 +14,7 @@ Ce dossier est mon second cerveau : mes notes de travail, en Markdown, dans un d
 | Une information gardée pour plus tard, ma veille | `knowledge/`, et d'abord `knowledge/inbox.md` |
 | La forme d'une note | `templates/` |
 | Les skills, les sources externes, les scripts | `system/` |
+| Le fonctionnement, les applis, les designs, les clients de l'entreprise | `socle/`, s'il existe : la copie du socle de l'entreprise |
 
 Chaque dossier a une note d'entrée qui porte son nom (par exemple `people/people.md`). Pars de `Home.md`, puis de la note d'entrée du dossier, avant d'ouvrir une note précise.
 
@@ -36,6 +37,7 @@ Chaque dossier a une note d'entrée qui porte son nom (par exemple `people/peopl
 - **Sauvegarde** : un commit git local quand un travail est fini, avec un message court qui dit ce qui a changé. Aucun envoi vers un dépôt distant sans que je le demande.
 - **Sources externes** : la documentation de mon équipe et mes outils sont listés dans `system/sources.md`. Lecture libre ; écriture chez un tiers seulement après mon accord.
 - **Point de reprise** : quand la conversation devient longue, avant une compaction ou une pause, lance le skill `checkpoint`.
+- **Socle de l'entreprise** : `socle/` est une copie en lecture seule, mise à jour chaque jour. Ne la modifie jamais. Pour changer un document du socle, passe par le skill `socle` : il prépare une proposition que je valide avant qu'elle parte. Avant d'appliquer une proposition, vérifie que je suis autorisé (`autorises` du document ou `AUTORISES.md` du socle), ou qu'une personne autorisée l'a validée ; sinon, refuse. Les règles complètes sont dans `socle/AGENTS.md`.
 - **Skills** : la source des skills est `system/skills/`. Après une création ou une modification, lance le skill `sync` pour mettre à jour les copies que chaque outil lit.
 
 ## La voix : le concierge

@@ -9,10 +9,10 @@ Tu es dans le dossier du kit `brain-kit`. Ce skill lance ou reprend l'installati
 2. Lance `node install/scripts/state.mjs show`.
    - S'il répond qu'aucun état n'existe, c'est une première installation : lance `node install/scripts/state.mjs init` et commence à l'étape 1.
    - Sinon, lis l'étape en cours et la liste « À reproposer ».
-3. Dis à la personne où elle en est, en une phrase : « On reprend à l'étape N sur 11 : titre. »
+3. Dis à la personne où elle en est, en une phrase : « On reprend à l'étape N sur 13 : titre. »
 4. S'il y a des étapes à reproposer, propose d'abord de les retenter, une par une. Si la cause du blocage est toujours là, laisse-les bloquées et continue.
 5. Ouvre `install/steps.md`, lis l'étape en cours en entier, puis mène-la en suivant les règles de `AGENTS.md`.
 
-Si l'état indique que toutes les étapes sont réglées, regarde l'étape 11 :
+Si l'état indique que toutes les étapes sont réglées, regarde l'étape 13 :
 - si elle est `ok` et qu'aucune étape n'est à reproposer, dis que l'installation est finie, rappelle où est le cerveau (`node install/scripts/verify.mjs` l'affiche) et propose de retirer le dossier du kit ;
-- sinon, ne propose pas de retirer le kit : repropose les étapes bloquées, l'étape 11 en dernier.
+- sinon, ne propose pas de retirer le kit : repropose les étapes bloquées, l'étape 13 en dernier.
