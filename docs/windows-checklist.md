@@ -169,7 +169,7 @@ CI creates and deletes the task, but cannot check that it runs at the right time
 
 ## 7. Company base on a real share, by hand
 
-CI checks the base with a local folder. A real SMB share can only be checked on a machine of the company network. Use a test folder on the share, never the team's real base.
+CI checks the base with a local folder, and its Windows runners are administrators. A real SMB share, and a task created by a standard user, can only be checked on a machine of the company network, logged in as a normal user. Use a test folder on the share, never the team's real base.
 
 1. `Test-Path "<share path>\socle-test"` must be `False`, and `Test-Path "<share path>"` `True`.
 2. From the kit folder, with a brain built: `node install/scripts/socle-init.mjs --to "<share path>\socle-test" --admin "<your name>"`.
@@ -183,7 +183,7 @@ CI checks the base with a local folder. A real SMB share can only be checked on 
    node system/scripts/socle.mjs status
    ```
 
-   Expected: `socle\` appears in the brain with read-only files; no window appears when the task runs; `status` shows a successful refresh.
+   Expected: `schedule` says the task runs daily **and at logon**, with no UAC prompt (if it says the logon trigger was refused, note it: the daily run with catch-up still works); `socle\` appears in the brain with read-only files; no window appears when the task runs; `status` shows a successful refresh. Log off and on again: two minutes later, `status` shows a new refresh.
 4. Disconnect from the network (or VPN), run `node system/scripts/socle.mjs pull`. Expected: an error that says the base cannot be reached within about ten seconds, and `socle\` still readable.
 5. Clean up: `node system/scripts/socle.mjs unschedule`, then delete `socle-test` on the share.
 
