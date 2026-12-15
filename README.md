@@ -32,6 +32,85 @@ L'agent fait le reste avec toi : accueil, inventaire du poste, choix (ton métie
 
 Le kit marche sous Windows, macOS et Linux, pour trois métiers : développeur, designer, produit.
 
+### Windows
+
+---
+
+La marche à suivre complète, testée sur un poste Windows sans droits d'administrateur. Chaque commande se colle dans Windows PowerShell, puis se valide avec Entrée.
+
+**À faire en premier : Claude Code en ligne de commande**
+
+1. Ouvre **Windows PowerShell** depuis le menu Démarrer. Pas la version « (x86) ». Pas besoin de l'ouvrir en administrateur.
+2. Colle cette commande :
+
+   ```powershell
+   irm https://claude.ai/install.ps1 | iex
+   ```
+
+3. Ferme toutes les fenêtres PowerShell, rouvres-en une, puis tape :
+
+   ```powershell
+   claude --version
+   ```
+
+   Tu dois voir un numéro, par exemple `2.1.347 (Claude Code)`.
+4. Si PowerShell répond « Le terme « claude » n'est pas reconnu comme nom d'applet de commande », c'est que l'installeur n'a pas ajouté Claude au `PATH`. Colle ces deux lignes :
+
+   ```powershell
+   $currentPath = [Environment]::GetEnvironmentVariable('PATH', 'User')
+   [Environment]::SetEnvironmentVariable('PATH', "$currentPath;$env:USERPROFILE\.local\bin", 'User')
+   ```
+
+   Ferme toutes les fenêtres PowerShell, rouvres-en une, et refais `claude --version`.
+
+L'application Claude Desktop n'installe pas la commande `claude` du terminal. Sur un poste sans droits d'administrateur, son installeur refuse une fonctionnalité qui demande ces droits et continue sans. Installe donc Claude Code en ligne de commande comme ci-dessus, même si l'application est déjà là.
+
+**Node 20 ou plus**
+
+1. Vérifie : `node --version`. Si tu vois `v20` ou plus, passe à Git.
+2. S'il manque et que tu as les droits d'administrateur : lance l'installeur de https://nodejs.org/en/download.
+3. S'il manque et que tu n'as pas les droits : sur la même page, choisis Windows, x64, puis **Standalone Binary (.zip)** en version LTS. Laisse le fichier dans Téléchargements et colle :
+
+   ```powershell
+   Expand-Archive "$env:USERPROFILE\Downloads\node-v*-win-x64.zip" -DestinationPath "$env:USERPROFILE\nodejs"
+   $nodeDir = (Get-ChildItem "$env:USERPROFILE\nodejs" -Directory)[0].FullName
+   $currentPath = [Environment]::GetEnvironmentVariable('PATH', 'User')
+   [Environment]::SetEnvironmentVariable('PATH', "$currentPath;$nodeDir", 'User')
+   ```
+
+4. Ouvre un nouveau PowerShell et refais `node --version`.
+
+Si `npm` répond que l'exécution de scripts est désactivée sur ce système, tape `npm.cmd` à la place de `npm`.
+
+**Git**
+
+1. Vérifie : `git --version`. Si tu vois un numéro, passe à la suite.
+2. S'il manque et que tu as les droits d'administrateur : lance l'installeur de https://git-scm.com/install/windows.
+3. S'il manque et que tu n'as pas les droits : sur la même page, prends l'édition **Portable** 64 bits (`PortableGit-…-64-bit.7z.exe`). Lance-la et extrais-la dans `%LOCALAPPDATA%\Programs\Git`, c'est-à-dire `C:\Users\<toi>\AppData\Local\Programs\Git`. Puis colle :
+
+   ```powershell
+   $currentPath = [Environment]::GetEnvironmentVariable('PATH', 'User')
+   [Environment]::SetEnvironmentVariable('PATH', "$currentPath;$env:LOCALAPPDATA\Programs\Git\cmd", 'User')
+   ```
+
+4. Ouvre un nouveau PowerShell et refais `git --version`. Tu dois voir un numéro, par exemple `git version 2.56.1.windows.2`.
+
+Pas besoin de compte GitHub. Git sert à garder l'historique de tes notes sur ton poste. Publier ton cerveau sur un dépôt en ligne est facultatif.
+
+**Installer le second cerveau**
+
+1. Sur la page du dépôt, clique sur **Code**, puis **Download ZIP**.
+2. Décompresse le ZIP dans ton dossier personnel, `C:\Users\<toi>\`. Pas dans OneDrive, pas sur le Bureau. Tu obtiens le dossier `brain-kit-main`.
+3. Ouvre un nouveau PowerShell et colle :
+
+   ```powershell
+   cd "$env:USERPROFILE\brain-kit-main"
+   claude
+   ```
+
+4. Tape : **installe mon second cerveau**
+5. Suis l'installation jusqu'à la fin.
+
 ## Ce que tu obtiens
 
 ```
