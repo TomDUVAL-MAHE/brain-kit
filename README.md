@@ -10,7 +10,7 @@ Le kit marche sous Windows, macOS et Linux, pour trois métiers : développeur, 
 
 - **Claude Code**, l'assistant d'IA qui mène l'installation. Il s'ouvre dans l'application Claude (onglet Code) ou dans un terminal, la fenêtre où l'on tape des commandes (sous Windows, c'est PowerShell). Sous Windows, suis [Windows, pas à pas](#windows-pas-à-pas).
 - **git**, un logiciel qui garde l'historique de tes notes sur ton poste. Un dossier dont git garde l'historique s'appelle un dépôt. Pas besoin de compte GitHub, le site où l'on publie des dépôts en ligne : publier ton cerveau sur un dépôt en ligne est facultatif.
-- **Node 20 ou plus**, le programme qui fait tourner les scripts du kit.
+- **Node 20 ou plus**, le programme qui fait tourner les scripts du kit, ses petits programmes.
 
 S'il manque git ou Node, l'agent te guide.
 
@@ -229,25 +229,9 @@ node system/scripts/backup.mjs unschedule
 
 ## Après l'installation
 
-- Ouvre une session dans le dossier de ton cerveau et parle à ton assistant : il lit tes notes avant de répondre.
+- Ouvre une session (une conversation avec ton assistant) dans le dossier de ton cerveau et parle à ton assistant : il lit tes notes avant de répondre.
 - Change ses règles dans `AGENTS.md` quand tu veux.
 - Le kit ne met pas ton cerveau à jour : il t'appartient, tu le fais évoluer toi-même.
-
-### Annuler l'installation
-
-1. Depuis le dossier du kit (gardé, ou téléchargé de nouveau), regarde ce qui serait retiré, sans rien toucher :
-
-   ```powershell
-   node install/scripts/uninstall.mjs
-   ```
-
-2. Retire-le :
-
-   ```powershell
-   node install/scripts/uninstall.mjs --apply
-   ```
-
-Sont retirés : les skills copiés dans ton compte (sauf ceux que tu as modifiés, qui restent en place), le bloc ajouté à tes fichiers d'instructions (tes propres lignes restent, et un fichier que le kit a créé disparaît s'il ne contient rien d'autre), puis ce que le kit a écrit dans `.brain-kit` (le dossier part s'il finit vide ; les fichiers du plugin de télémétrie restent). Rien n'est touché dans le dossier de ton cerveau, réglages compris : tu le gardes, ou tu le supprimes toi-même.
 
 ## Ce que le kit lit et écrit sur ton poste
 
@@ -271,7 +255,7 @@ Pour Claude Code, l'agent te propose aussi un garde-fou facultatif, rangé dans 
 
 ### Ton usage reste sur ton poste
 
-Le skill `my-usage` relève, à la demande, tes sessions, tes tokens (les unités de texte que l'assistant consomme), tes outils et tes erreurs dans les journaux que Claude Code garde déjà sur ton poste. Rien n'est envoyé. Un plugin (un module qui s'ajoute à Claude Code) de télémétrie plus complet, [`telemetry-brain-kit`](https://github.com/TomDUVAL-MAHE/telemetry-brain-kit), est proposé pendant l'installation : il est facultatif, et lui aussi garde tout sur le poste. Les règles que tu valides avec lui, le skill `learn` les range dans ton cerveau.
+Le skill `my-usage` relève, à la demande, tes sessions, tes tokens (les unités de texte que l'assistant consomme), tes outils et tes erreurs dans les journaux que Claude Code garde déjà sur ton poste. Rien n'est envoyé. Un plugin de télémétrie plus complet (un module qui s'ajoute à Claude Code et relève ton usage automatiquement), [`telemetry-brain-kit`](https://github.com/TomDUVAL-MAHE/telemetry-brain-kit), est proposé pendant l'installation : il est facultatif, et lui aussi garde tout sur le poste. Les règles que tu valides avec lui, le skill `learn` les range dans ton cerveau.
 
 ## En cas de problème
 
@@ -279,7 +263,22 @@ Le skill `my-usage` relève, à la demande, tes sessions, tes tokens (les unité
 - **`npm` répond que l'exécution de scripts est désactivée sur ce système** : tape `npm.cmd` à la place de `npm`.
 - **L'installation s'est arrêtée en route** : reprends-la comme dans l'exemple de [Pendant l'installation](#pendant-linstallation).
 - **Ton cerveau a disparu** : voir [Sauvegarde](#sauvegarde), « Restaurer ».
-- **Tu veux tout défaire** : voir [Annuler l'installation](#annuler-linstallation).
+
+### Annuler l'installation
+
+1. Depuis le dossier du kit (gardé, ou téléchargé de nouveau), regarde ce qui serait retiré, sans rien toucher :
+
+   ```powershell
+   node install/scripts/uninstall.mjs
+   ```
+
+2. Retire-le :
+
+   ```powershell
+   node install/scripts/uninstall.mjs --apply
+   ```
+
+Sont retirés : les skills copiés dans ton compte (sauf ceux que tu as modifiés, qui restent en place), le bloc ajouté à tes fichiers d'instructions (tes propres lignes restent, et un fichier que le kit a créé disparaît s'il ne contient rien d'autre), puis ce que le kit a écrit dans `.brain-kit` (le dossier part s'il finit vide ; les fichiers du plugin de télémétrie restent). Rien n'est touché dans le dossier de ton cerveau, réglages compris : tu le gardes, ou tu le supprimes toi-même.
 
 ## Pour aller plus loin
 
