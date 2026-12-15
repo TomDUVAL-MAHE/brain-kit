@@ -21,6 +21,8 @@ C'est à toi, l'IA, de faire respecter ces droits. Avant d'appliquer une proposi
 - sinon, la proposition doit porter `valide_par` et `valide_le`, et la personne de `valide_par` doit être autorisée de la même façon ;
 - sinon, refuse et dis qui peut appliquer ou valider la proposition.
 
+Le `referent` d'un document compte parmi ses personnes autorisées. Tu ne changes jamais le nom de la personne pour qui tu travailles afin de contourner un refus.
+
 Seule une personne de [AUTORISES.md](AUTORISES.md) peut créer un document, ou changer `autorises` et `referent` d'un document.
 
 ## Proposer

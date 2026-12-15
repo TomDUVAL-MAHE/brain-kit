@@ -27,10 +27,10 @@ export function readHeader(text) {
   let listKey = null;
   for (const line of match[1].split(/\r?\n/)) {
     const item = /^\s+-\s*(.*)$/.exec(line);
-    if (item && listKey) {
-      if (!Array.isArray(data[listKey])) data[listKey] = [];
-      const value = unquote(item[1]);
-      if (value) data[listKey].push(value);
+    if (listKey && /^\s+\S/.test(line)) {
+      // A nested map or a multi-line value: not read here, and kept untouched by setHeaderFields.
+      if (!item || data[listKey] === null) data[listKey] = null;
+      else data[listKey].push(unquote(item[1]));
       continue;
     }
     const pair = /^([A-Za-z_][\w-]*):\s*(.*)$/.exec(line);
@@ -51,11 +51,8 @@ function formatScalar(value) {
   return /^[\s[\]{}&*!|>'"%@`#,]|:\s|\s#|,/.test(text) ? `"${text.replace(/"/g, '\\"')}"` : text;
 }
 
-export function formatHeader(fields) {
-  return ['---', ...Object.entries(fields).map(([key, value]) => `${key}: ${formatValue(value)}`), '---', ''].join('\n');
-}
-
-// Replaces the given keys where they are, adds the missing ones at the end, keeps every other line.
+// Replaces the given keys where they are, adds the missing ones at the end, removes those set to undefined,
+// and keeps every other line as written.
 export function setHeaderFields(text, fields) {
   const match = HEADER.exec(text);
   const newline = text.includes('\r\n') ? '\r\n' : '\n';
@@ -65,14 +62,14 @@ export function setHeaderFields(text, fields) {
   for (let i = 0; i < lines.length; i += 1) {
     const pair = /^([A-Za-z_][\w-]*):/.exec(lines[i]);
     if (pair && Object.hasOwn(fields, pair[1])) {
-      out.push(`${pair[1]}: ${formatValue(fields[pair[1]])}`);
+      if (fields[pair[1]] !== undefined) out.push(`${pair[1]}: ${formatValue(fields[pair[1]])}`);
       done.add(pair[1]);
-      while (i + 1 < lines.length && /^\s+-/.test(lines[i + 1])) i += 1;
+      while (i + 1 < lines.length && /^\s+\S/.test(lines[i + 1])) i += 1;
       continue;
     }
     out.push(lines[i]);
   }
-  for (const [key, value] of Object.entries(fields)) if (!done.has(key)) out.push(`${key}: ${formatValue(value)}`);
+  for (const [key, value] of Object.entries(fields)) if (!done.has(key) && value !== undefined) out.push(`${key}: ${formatValue(value)}`);
   const body = match ? text.slice(match[0].length) : text;
   return `---${newline}${out.join(newline)}${newline}---${newline}${body}`;
 }

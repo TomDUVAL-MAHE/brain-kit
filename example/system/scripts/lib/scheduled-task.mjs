@@ -8,10 +8,18 @@ function xmlEscape(text) {
   return String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
 
-// Triggers: { daily: 'HH:MM', startDate: 'YYYY-MM-DD' } and/or { logon: true }.
+export function currentWindowsUser() {
+  const result = spawnSync('whoami', [], { encoding: 'utf8', windowsHide: true, timeout: 10000 });
+  const fromWhoami = (result.stdout || '').trim();
+  if (result.status === 0 && fromWhoami) return fromWhoami;
+  const { USERDOMAIN: domain, USERNAME: name } = process.env;
+  return name ? (domain ? `${domain}\\${name}` : name) : null;
+}
+
+// Triggers: { daily: 'HH:MM', startDate: 'YYYY-MM-DD' } and/or { logonUser: 'DOMAIN\\name' }.
 // The task starts conhost in headless mode, which runs Node without opening any window.
 // It needs no administrator right and no script host (VBScript is being retired from Windows).
-export function windowsTaskXml({ description, nodePath, script, args = [], workingDir, daily = null, startDate = null, logon = false }) {
+export function windowsTaskXml({ description, nodePath, script, args = [], workingDir, daily = null, startDate = null, logonUser = null }) {
   const systemRoot = process.env.SystemRoot || 'C:\\Windows';
   const conhost = path.win32.join(systemRoot, 'System32', 'conhost.exe');
   const commandLine = ['--headless', `"${nodePath}"`, `"${script}"`, ...args].join(' ');
@@ -27,9 +35,9 @@ export function windowsTaskXml({ description, nodePath, script, args = [], worki
       '    </CalendarTrigger>',
     );
   }
-  if (logon) {
-    // No UserId: the trigger fires for the account that registered the task, which keeps it non-elevated.
-    triggers.push('    <LogonTrigger>', '      <Enabled>true</Enabled>', '      <Delay>PT2M</Delay>', '    </LogonTrigger>');
+  if (logonUser) {
+    // Without UserId the trigger means "any user logs on", which only an administrator may register.
+    triggers.push('    <LogonTrigger>', '      <Enabled>true</Enabled>', '      <Delay>PT2M</Delay>', `      <UserId>${xmlEscape(logonUser)}</UserId>`, '    </LogonTrigger>');
   }
   return [
     '<?xml version="1.0" encoding="UTF-16"?>',

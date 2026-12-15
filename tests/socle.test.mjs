@@ -8,9 +8,9 @@ import { readHeader, setHeaderFields } from '../brain/system/scripts/lib/frontma
 import { sensitiveFindings, authorization } from '../brain/system/scripts/socle.mjs';
 
 const isWindows = process.platform === 'win32';
-const ADMIN = 'Tom Exemple';
-const REFERENT = 'Léa Référente';
-const MEMBER = 'Zoé Dev';
+const ADMIN = 'Sam Example';
+const REFERENT = 'Léa Exemple';
+const MEMBER = 'Zoé Exemple';
 
 const CRM = `---
 titre: Le CRM
@@ -53,14 +53,14 @@ function proposals(share) {
 }
 
 test('the header reader keeps lists and the writer keeps every other line', () => {
-  const text = '---\ntitre: Un titre\nautorises:\n  - Tom Exemple\n  - "Léa Référente"\nliens: [a, b]\nautre: garde-moi\n---\n\n# Corps\n';
+  const text = '---\ntitre: Un titre\nautorises:\n  - Sam Example\n  - "Léa Exemple"\nliens: [a, b]\nautre: garde-moi\n---\n\n# Corps\n';
   const { data, body } = readHeader(text);
-  assert.deepEqual(data.autorises, ['Tom Exemple', 'Léa Référente']);
+  assert.deepEqual(data.autorises, ['Sam Example', 'Léa Exemple']);
   assert.deepEqual(data.liens, ['a', 'b']);
   assert.equal(body, '\n# Corps\n');
-  const updated = setHeaderFields(text, { autorises: ['Zoé Dev'], version: 2, resume: 'Une ligne : avec deux-points' });
+  const updated = setHeaderFields(text, { autorises: ['Zoé Exemple'], version: 2, resume: 'Une ligne : avec deux-points' });
   const again = readHeader(updated).data;
-  assert.deepEqual(again.autorises, ['Zoé Dev']);
+  assert.deepEqual(again.autorises, ['Zoé Exemple']);
   assert.equal(again.autre, 'garde-moi');
   assert.equal(again.version, '2');
   assert.equal(again.resume, 'Une ligne : avec deux-points');
@@ -139,6 +139,37 @@ test('pull mirrors the text files read-only into socle/, which git and verify le
   }
 });
 
+test('pull and propose refuse a folder that is not a base, and copy nothing from it', () => {
+  const { sandbox, brain, share, socle, write } = setup();
+  try {
+    const parent = path.dirname(share);
+    fs.writeFileSync(path.join(parent, 'compta.md'), '# Rien à copier\n');
+    assert.equal(socle(['config', '--share', parent]).status, 0);
+    const refused = socle(['pull']);
+    assert.equal(refused.status, 1);
+    assert.match(refused.json.error, /n'est pas un socle/);
+    assert.ok(!fs.existsSync(path.join(brain, 'socle')));
+    const body = write('body.md', 'Une idée.\n');
+    assert.equal(socle(['propose', '--doc', 'applis/crm.md', '--subject', 'Idée', '--body', body]).status, 1);
+    assert.ok(!fs.existsSync(path.join(parent, '_propositions')));
+  } finally {
+    sandbox.cleanup();
+  }
+});
+
+test('the copy names no absolute path', () => {
+  const { sandbox, brain, share, socle } = setup();
+  try {
+    fs.writeFileSync(path.join(share, 'designs', 'maquette.fig'), 'binaire');
+    assert.equal(socle(['pull']).status, 0);
+    for (const name of ['.socle-miroir.json', '_hors-copie.md']) {
+      assert.ok(!fs.readFileSync(path.join(brain, 'socle', name), 'utf8').includes(path.basename(sandbox.root)), name);
+    }
+  } finally {
+    sandbox.cleanup();
+  }
+});
+
 test('an unreachable share keeps the last copy and records the failure', () => {
   const { sandbox, brain, share, socle } = setup();
   try {
@@ -169,7 +200,7 @@ test('a proposal goes to the share, or waits on the machine and leaves with the 
 
     const sent = socle(['propose', '--doc', 'applis/crm.md', '--subject', 'Export des demandes', '--body', body]);
     assert.equal(sent.json.sent, true);
-    assert.deepEqual(proposals(share), ['2026-12-15-zoe-dev-export-des-demandes.md'.replace('2026-12-15', sent.json.file.match(/(\d{4}-\d{2}-\d{2})/)[1])]);
+    assert.deepEqual(proposals(share), ['2026-12-15-zoe-exemple-export-des-demandes.md'.replace('2026-12-15', sent.json.file.match(/(\d{4}-\d{2}-\d{2})/)[1])]);
     const header = readHeader(fs.readFileSync(sent.json.file, 'utf8')).data;
     assert.equal(header.document, 'applis/crm.md');
     assert.equal(header.auteur, MEMBER);
@@ -224,7 +255,7 @@ test('the filter keeps secrets and personal data out of a proposal', () => {
 
 test('rights: an allowed person applies, anyone else is refused unless an allowed person validated', () => {
   const docRights = [ADMIN, REFERENT];
-  assert.equal(authorization({ person: 'lea referente', docRights, globalRights: [], proposal: {} }).ok, true);
+  assert.equal(authorization({ person: 'lea exemple', docRights, globalRights: [], proposal: {} }).ok, true);
   assert.equal(authorization({ person: ADMIN, docRights: [], globalRights: [ADMIN], proposal: {} }).ok, true);
   assert.equal(authorization({ person: MEMBER, docRights, globalRights: [ADMIN], proposal: {} }).ok, false);
   assert.equal(authorization({ person: MEMBER, docRights, globalRights: [], proposal: { valide_par: REFERENT } }).ok, false);
@@ -275,7 +306,7 @@ test('apply refuses a person who is not allowed, then applies once an allowed pe
     assert.equal(fs.readFileSync(path.join(share, '_historique', 'applis', 'crm', history[0]), 'utf8'), CRM);
     const changelog = fs.readFileSync(path.join(share, 'CHANGELOG.md'), 'utf8').split('\n');
     const marker = changelog.findIndex((line) => line.includes('nouvelles entrées'));
-    assert.match(changelog[marker + 1], /`applis\/crm\.md`, Export : proposé par Zoé Dev, appliqué par Zoé Dev, validé par Léa Référente, version 4\./);
+    assert.match(changelog[marker + 1], /`applis\/crm\.md`, Export : proposé par Zoé Exemple, appliqué par Zoé Exemple, validé par Léa Exemple, version 4\./);
     assert.match(changelog[marker + 2], /création du socle/);
     assert.deepEqual(proposals(share), []);
     const done = readHeader(fs.readFileSync(path.join(share, '_propositions', '_appliquees', name), 'utf8')).data;
@@ -327,6 +358,32 @@ test('an allowed person applies directly; only an admin creates a document or ch
   }
 });
 
+test('apply filters only the added lines, keeps header lines it cannot read, and lets the referent apply', () => {
+  const { sandbox, share, socle, as, write } = setup();
+  try {
+    const doc = `---\ntitre: Le support\nresume: Comment joindre le support.\nmodifie_le: 2026-12-01\nmodifie_par: ${ADMIN}\nautorises: [${ADMIN}]\nreferent: ${REFERENT}\nstatut: valide\nliens:\n  applis:\n    - crm\n  clients: []\n---\n\n# Le support\n\nÉcrire à support@example.com.\n`;
+    fs.writeFileSync(path.join(share, 'fonctionnement', 'support.md'), doc);
+    const body = write('body.md', 'Ajouter les horaires.\n');
+    as(REFERENT);
+    const first = path.basename(socle(['propose', '--doc', 'fonctionnement/support.md', '--subject', 'Horaires', '--body', body]).json.file);
+    const content = write('support.md', `${doc.replace('Écrire à support@example.com.', 'Écrire à support@example.com.\n\nDu lundi au vendredi.')}`);
+    const applied = socle(['apply', '--proposal', first, '--content', content]);
+    assert.equal(applied.status, 0, applied.stdout);
+    const written = fs.readFileSync(path.join(share, 'fonctionnement', 'support.md'), 'utf8');
+    assert.match(written, /liens:\n  applis:\n    - crm\n  clients: \[\]\n/);
+    assert.match(written, /Du lundi au vendredi\./);
+    assert.equal(readHeader(written).data.modifie_par, REFERENT);
+
+    const second = path.basename(socle(['propose', '--doc', 'fonctionnement/support.md', '--subject', 'Contact', '--body', body]).json.file);
+    const leaking = write('leak.md', written.replace('Du lundi au vendredi.', 'Ou appeler le 06 12 34 56 78.'));
+    const refused = socle(['apply', '--proposal', second, '--content', leaking]);
+    assert.equal(refused.status, 1);
+    assert.match(refused.json.error, /téléphone/);
+  } finally {
+    sandbox.cleanup();
+  }
+});
+
 test('reject files a proposal with its reason, check lists incomplete headers', () => {
   const { sandbox, share, socle, as, write } = setup();
   try {
@@ -357,7 +414,7 @@ test('schedule describes a hidden task at logon and every day that refreshes the
     const dry = socle(['schedule', '--dry-run']);
     assert.equal(dry.status, 0);
     const xml = dry.json.windows_task_xml;
-    assert.match(xml, /<LogonTrigger>/);
+    assert.match(xml, /<LogonTrigger>[\s\S]*<UserId>[^<]+<\/UserId>[\s\S]*<\/LogonTrigger>/);
     assert.match(xml, /<CalendarTrigger>[\s\S]*T12:00:00/);
     assert.match(xml, /<StartWhenAvailable>true<\/StartWhenAvailable>/);
     assert.match(xml, /<Arguments>--headless &quot;[^<]+&quot; &quot;[^<]*socle\.mjs&quot; pull<\/Arguments>/);

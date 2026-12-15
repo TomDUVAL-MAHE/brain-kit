@@ -4,8 +4,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { readHeader, setHeaderFields, formatHeader } from './lib/frontmatter.mjs';
-import { windowsTaskXml, createWindowsTask, windowsTaskExists, deleteWindowsTask } from './lib/scheduled-task.mjs';
+import { readHeader, setHeaderFields } from './lib/frontmatter.mjs';
+import { windowsTaskXml, createWindowsTask, windowsTaskExists, deleteWindowsTask, currentWindowsUser } from './lib/scheduled-task.mjs';
 
 const brainRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const scriptPath = fileURLToPath(import.meta.url);
@@ -153,9 +153,17 @@ async function reachable(dir, timeout) {
   return result;
 }
 
+// Pointed at a whole company share by mistake, the mirror would copy everything into the brain: a base has its marker.
+function requireMarker(dir) {
+  if (!isFile(path.join(dir, GLOBAL_RIGHTS))) {
+    throw new SocleError(`ce dossier n'est pas un socle (${GLOBAL_RIGHTS} absent à sa racine) : ${dir}. Vérifie le chemin, ou crée le socle avec socle-init.`);
+  }
+}
+
 async function requireShare(options) {
   const dir = share();
   if (!(await reachable(dir, options.timeout))) throw new SocleError(`le socle est injoignable : ${dir} (hors du réseau de l'entreprise ?)`);
+  requireMarker(dir);
   return dir;
 }
 
@@ -264,7 +272,9 @@ function mirror(shareDir) {
       '',
       "Cette note est générée à chaque mise à jour de la copie. Ces fichiers ne sont pas du texte : ils ne sont pas copiés sur le poste. Ouvre-les sur le partage.",
       '',
-      ...outside.map((rel) => `- \`${path.join(shareDir, ...rel.split('/'))}\``),
+      'Leur chemin part du dossier du socle sur le partage (`socle.mjs status` le donne).',
+      '',
+      ...outside.map((rel) => `- \`${rel}\``),
       '',
     ];
     fs.writeFileSync(note, lines.join('\n'));
@@ -272,7 +282,7 @@ function mirror(shareDir) {
   }
   const state = path.join(target, MIRROR_STATE);
   makeWritable(state);
-  fs.writeFileSync(state, `${JSON.stringify({ version: 1, share: shareDir, pulled_at: new Date().toISOString(), files: copied.length, outside: outside.length }, null, 2)}\n`);
+  fs.writeFileSync(state, `${JSON.stringify({ version: 1, pulled_at: new Date().toISOString(), files: copied.length, outside: outside.length }, null, 2)}\n`);
   return { ...changes, files: copied.length, outside: outside.length, mirror: target };
 }
 
@@ -313,6 +323,7 @@ async function pull(options) {
     const kept = isFile(path.join(brainRoot, MIRROR_DIR, MIRROR_STATE));
     throw new SocleError(`le socle est injoignable : ${dir}. ${kept ? 'La dernière copie reste lisible dans socle/.' : "Aucune copie n'existe encore."}`);
   }
+  requireMarker(dir);
   const sent = pushPending(dir);
   return { ok: true, ...mirror(dir), proposals_sent: sent };
 }
@@ -328,7 +339,7 @@ const SENSITIVE = [
   { kind: 'jeton ou clé', pattern: /\b(api[_-]?key|token|jeton|secret|cl[ée] d'api)\s*[:=]\s*\S+/i },
   { kind: 'clé privée', pattern: /-----BEGIN [A-Z ]*PRIVATE KEY-----/ },
   { kind: 'jeton', pattern: /\b(sk|pk|rk)-[A-Za-z0-9_-]{16,}|\bghp_[A-Za-z0-9]{20,}|\bAKIA[0-9A-Z]{16}\b|\bxox[bpas]-[A-Za-z0-9-]{10,}/ },
-  { kind: 'numéro de sécurité sociale', pattern: /\b[12][\s.]?\d{2}[\s.]?(0[1-9]|1[0-2]|[2-9]\d)[\s.]?(\d{2}|2[AB])[\s.]?\d{3}[\s.]?\d{3}(?:[\s.]?\d{2})?\b/ },
+  { kind: 'numéro de sécurité sociale', pattern: /\b[12][\s.]?\d{2}[\s.]?(0[1-9]|1[0-2]|[2-9]\d)[\s.]?(\d{2}|2[AB])[\s.]?\d{3}[\s.]?\d{3}[\s.]?\d{2}\b/ },
   { kind: 'IBAN', pattern: /\b[A-Z]{2}\d{2}(?:\s?[A-Z0-9]{4}){3,7}(?:\s?[A-Z0-9]{1,3})?\b/ },
   { kind: 'numéro de téléphone', pattern: /(?:\+33\s?|\b0)[1-9](?:[\s.-]?\d{2}){4}\b/ },
   { kind: 'adresse e-mail', pattern: /[\w.+-]+@[\w-]+(?:\.[\w-]+)+/ },
@@ -380,6 +391,7 @@ async function propose(options) {
   if (options.dryRun) return { ok: true, dry_run: true, file: fileName, text };
   const dir = share();
   if (await reachable(dir, options.timeout)) {
+    requireMarker(dir);
     const folder = path.join(dir, PROPOSALS);
     fs.mkdirSync(folder, { recursive: true });
     const target = uniqueTarget(folder, fileName);
@@ -431,8 +443,11 @@ function targetDoc(shareDir, proposal) {
   const doc = safeRelative(proposal.document);
   const file = path.join(shareDir, ...doc.split('/'));
   const exists = isFile(file);
-  const header = exists ? readHeader(fs.readFileSync(file, 'utf8')).data : {};
-  return { doc, file, exists, header };
+  const text = exists ? fs.readFileSync(file, 'utf8') : '';
+  const header = exists ? readHeader(text).data : {};
+  // The referent of a document may always change it, as the people listed in autorises.
+  const rights = [...asList(header.autorises), ...asList(header.referent)];
+  return { doc, file, exists, text, header, rights };
 }
 
 function list(dir) {
@@ -462,7 +477,7 @@ async function validate(options) {
   const text = fs.readFileSync(file, 'utf8');
   const proposal = readHeader(text).data;
   const target = targetDoc(dir, proposal);
-  const rights = authorization({ person, docRights: asList(target.header.autorises), globalRights: readRights(dir), proposal: null });
+  const rights = authorization({ person, docRights: target.rights, globalRights: readRights(dir), proposal: null });
   if (!rights.ok) throw new SocleError(`validation refusée : ${rights.reason}`);
   if (options.dryRun) return { ok: true, dry_run: true, proposal: path.basename(file), valide_par: person };
   fs.writeFileSync(file, setHeaderFields(text, { valide_par: person, valide_le: today() }));
@@ -492,25 +507,30 @@ async function apply(options) {
   const target = targetDoc(dir, proposal);
   const globalRights = readRights(dir);
   // A new document has no rights of its own yet: only the people allowed on the whole base may create one.
-  const rights = authorization({ person, docRights: target.exists ? asList(target.header.autorises) : [], globalRights, proposal });
+  const rights = authorization({ person, docRights: target.rights, globalRights, proposal });
   if (!rights.ok) throw new SocleError(`modification refusée : ${rights.reason}`);
   if (!options.content) throw new SocleError('il manque --content <fichier> : le document complet, tel qu\'il doit devenir');
   if (!isFile(options.content)) throw new SocleError(`fichier introuvable : ${options.content}`);
   const content = fs.readFileSync(options.content, 'utf8').replace(/^﻿/, '');
-  const findings = sensitiveFindings(readHeader(content).body);
-  if (findings.length) throw new SocleError(`le document contient des données à retirer : ${findings.map((item) => item.kind).join(', ')}`);
+  const incoming = readHeader(content);
+  // Only what the proposal adds is filtered: a line already in the document was accepted before.
+  const known = new Set(readHeader(target.text).body.split(/\r?\n/).map((line) => line.trim()));
+  const added = incoming.body.split(/\r?\n/).filter((line) => !known.has(line.trim())).join('\n');
+  const findings = sensitiveFindings(added);
+  if (findings.length) throw new SocleError(`les lignes ajoutées contiennent des données à retirer : ${findings.map((item) => `${item.kind} (« ${item.extrait} »)`).join(', ')}`);
 
   const date = today();
-  const incoming = readHeader(content).data;
-  const fields = { ...target.header, ...incoming, modifie_le: date, modifie_par: person, version: nextVersion(target.header.version) };
+  const oldHeaderBlock = target.exists ? /^---\r?\n[\s\S]*?\r?\n---(?:\r?\n|$)/.exec(target.text) : null;
+  const base = incoming.hasHeader || !oldHeaderBlock ? content : `${oldHeaderBlock[0]}${content}`;
+  const updates = { modifie_le: date, modifie_par: person, version: nextVersion(target.header.version) };
+  for (const key of REQUIRED_FIELDS) if (!(key in incoming.data) && key in target.header && !(key in updates)) updates[key] = target.header[key];
   // Rights and the referent only change by the hand of someone allowed on the whole base.
   if (target.exists && !includesName(globalRights, person)) {
-    for (const key of ['autorises', 'referent']) {
-      if (key in target.header) fields[key] = target.header[key];
-      else delete fields[key];
-    }
+    for (const key of ['autorises', 'referent']) updates[key] = key in target.header ? target.header[key] : undefined;
   }
-  const missing = REQUIRED_FIELDS.filter((key) => fields[key] === undefined || fields[key] === '' || (Array.isArray(fields[key]) && !fields[key].length));
+  const newText = setHeaderFields(base, updates);
+  const fields = readHeader(newText).data;
+  const missing = REQUIRED_FIELDS.filter((key) => fields[key] === undefined || fields[key] === null || fields[key] === '' || (Array.isArray(fields[key]) && !fields[key].length));
   if (missing.length) throw new SocleError(`en-tête incomplet, champs à remplir : ${missing.join(', ')}`);
   if (!STATUSES.includes(fields.statut)) throw new SocleError(`statut inconnu : ${fields.statut} (attendu : ${STATUSES.join(', ')})`);
 
@@ -528,9 +548,7 @@ async function apply(options) {
     fs.copyFileSync(target.file, historyFile);
   }
   fs.mkdirSync(path.dirname(target.file), { recursive: true });
-  const ordered = {};
-  for (const key of [...REQUIRED_FIELDS, ...Object.keys(fields)]) if (key in fields) ordered[key] = fields[key];
-  fs.writeFileSync(target.file, `${formatHeader(ordered)}\n${readHeader(content).body.replace(/^(\r?\n)+/, '')}`);
+  fs.writeFileSync(target.file, newText);
   addChangelogLine(dir, changelogLine);
   fs.mkdirSync(path.dirname(appliedFile), { recursive: true });
   fs.writeFileSync(appliedFile, setHeaderFields(proposalText, { statut: 'appliquee', applique_par: person, applique_le: date }));
@@ -544,7 +562,7 @@ async function reject(options) {
   const file = proposalPath(dir, options.proposal);
   const text = fs.readFileSync(file, 'utf8');
   const target = targetDoc(dir, readHeader(text).data);
-  const rights = authorization({ person, docRights: asList(target.header.autorises), globalRights: readRights(dir), proposal: null });
+  const rights = authorization({ person, docRights: target.rights, globalRights: readRights(dir), proposal: null });
   if (!rights.ok) throw new SocleError(`refus impossible : ${rights.reason}`);
   if (!options.reason) throw new SocleError('il manque --reason "<pourquoi>"');
   const moved = path.join(dir, PROPOSALS, REJECTED, path.basename(file));
@@ -615,9 +633,8 @@ function config(options) {
   return { ok: true, share: settings.share || null, author: settings.author || null, settings_file: settingsPath() };
 }
 
-function schedule(options) {
-  share();
-  const xml = windowsTaskXml({
+function taskXml(options, logonUser) {
+  return windowsTaskXml({
     description: "Mise à jour de la copie locale du socle de l'entreprise, créée par brain-kit.",
     nodePath: process.execPath,
     script: scriptPath,
@@ -625,15 +642,27 @@ function schedule(options) {
     workingDir: brainRoot,
     daily: options.time,
     startDate: today(),
-    logon: true,
+    logonUser,
   });
-  const plan = { task_name: options.taskName, time: options.time, at_logon: true, automatic: isWindows, windows_task_xml: xml };
+}
+
+function schedule(options) {
+  share();
+  const logonUser = isWindows ? currentWindowsUser() : 'DOMAINE\\utilisateur';
+  const xml = taskXml(options, logonUser);
+  const plan = { task_name: options.taskName, time: options.time, at_logon: Boolean(logonUser), automatic: isWindows, windows_task_xml: xml };
   if (options.dryRun) return { ok: true, dry_run: true, ...plan };
   if (!isWindows) return { ok: true, scheduled: false, ...plan, message: "planification automatique : Windows seulement pour l'instant. Lance « socle.mjs pull » à la main." };
-  const created = createWindowsTask(options.taskName, xml);
+  let created = createWindowsTask(options.taskName, xml);
+  let atLogon = Boolean(logonUser);
+  if (!created.ok && logonUser) {
+    // Some company policies refuse logon triggers to standard users: the daily run with catch-up still covers the need.
+    created = createWindowsTask(options.taskName, taskXml(options, null));
+    atLogon = false;
+  }
   if (!created.ok) throw new SocleError(`la tâche planifiée n'a pas pu être créée : ${created.stderr || created.stdout}`);
   writeSettings({ ...readSettings(), task_name: options.taskName });
-  return { ok: true, scheduled: true, ...plan };
+  return { ok: true, scheduled: true, ...plan, at_logon: atLogon };
 }
 
 function unschedule(options) {
@@ -693,7 +722,8 @@ function human(command, result) {
       ].filter(Boolean);
     case 'schedule':
       if (result.dry_run) return ['Rien n\'est écrit (--dry-run).', result.automatic ? `Tâche planifiée Windows ${result.task_name} : à l'ouverture de session et chaque jour à ${result.time}, sans fenêtre.` : 'Pas de tâche automatique sur ce système.'];
-      return [result.scheduled ? `Tâche planifiée créée : ${result.task_name}.` : result.message];
+      if (!result.scheduled) return [result.message];
+      return [`Tâche planifiée créée : ${result.task_name}, chaque jour à ${result.time}${result.at_logon ? " et à l'ouverture de session" : " (l'ouverture de session a été refusée par le poste)"}.`];
     case 'unschedule':
       return [result.task_removed ? `Tâche planifiée supprimée : ${result.task_name}.` : 'Aucune tâche planifiée à supprimer.'];
     default:
