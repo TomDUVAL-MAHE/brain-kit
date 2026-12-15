@@ -6,13 +6,13 @@ La base commune de l'équipe : comment l'entreprise fonctionne, ses applis, ses 
 
 | Dossier | Ce qu'on y trouve |
 |---|---|
-| `fonctionnement/` | l'organisation, les règles, les façons de faire |
-| `applis/` | une fiche par application : à quoi elle sert, comment elle marche, qui s'en occupe |
+| `how-we-work/` | l'organisation, les règles, les façons de faire |
+| `apps/` | une fiche par application : à quoi elle sert, comment elle marche, qui s'en occupe |
 | `designs/` | le système de design, les règles visuelles, où sont les maquettes |
 | `clients/` | une fiche par client : le contexte, le périmètre, les interlocuteurs par rôle |
-| `_gabarits/` | la forme d'un document et d'une proposition |
-| `_propositions/` | les propositions de modification, en attente, appliquées ou refusées |
-| `_historique/` | les anciennes versions des documents modifiés |
+| `_templates/` | la forme d'un document et d'une proposition |
+| `_proposals/` | les propositions de modification, en attente, appliquées ou refusées |
+| `_history/` | les anciennes versions des documents modifiés |
 
 Ces dossiers métier sont un point de départ : l'équipe les adapte. Les dossiers qui commencent par `_` et les fichiers de la racine font marcher le socle, ils gardent leur nom.
 
@@ -26,8 +26,8 @@ Ces dossiers métier sont un point de départ : l'équipe les adapte. Les dossie
 
 Personne n'écrit directement dans un document. On propose, une personne autorisée applique :
 
-1. Une proposition est déposée dans `_propositions/` (souvent par le second cerveau de quelqu'un, à sa fin de journée).
+1. Une proposition est déposée dans `_proposals/` (souvent par le second cerveau de quelqu'un, à sa fin de journée).
 2. Une personne autorisée pour le document la relit. Elle l'applique, la valide pour qu'une autre l'applique, ou la refuse.
-3. À l'application, l'ancienne version part dans `_historique/`, l'en-tête du document est mis à jour, et une ligne s'ajoute au [CHANGELOG.md](CHANGELOG.md).
+3. À l'application, l'ancienne version part dans `_history/`, l'en-tête du document est mis à jour, et une ligne s'ajoute au [CHANGELOG.md](CHANGELOG.md).
 
-Le partage n'a pas d'historique propre : `_historique/` et le journal en tiennent lieu.
+Le partage n'a pas d'historique propre : `_history/` et le journal en tiennent lieu.

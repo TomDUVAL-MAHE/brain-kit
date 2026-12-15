@@ -112,7 +112,7 @@ node system/scripts/backup.mjs restore --from <file.bundle> --to <folder> [--jso
 node install/scripts/socle-init.mjs --to <folder> --admin "<name>" [--date YYYY-MM-DD] [--dry-run] [--json]
 ```
 
-Copies `socle-template/` into an empty or missing folder, with `<name>` as the first person allowed on the whole base (`AUTORISES.md`). The template folders other than `_gabarits/`, `_propositions/`, `_historique/` and the root files are a starting point that each company adapts.
+Copies `socle-template/` into an empty or missing folder, with `<name>` as the first person allowed on the whole base (`AUTORISES.md`). The template folders other than `_templates/`, `_proposals/`, `_history/` and the root files are a starting point that each company adapts.
 
 ## `brain/system/scripts/socle.mjs`
 
@@ -129,10 +129,10 @@ node system/scripts/socle.mjs check [--mirror]
 node system/scripts/socle.mjs schedule [--time 12:00] [--dry-run] | unschedule
 ```
 
-- `pull` mirrors the text files of the share (`.md`, `.txt`, `.csv`, `.json`, `.yml`, `.yaml`; not `_propositions/` nor `_historique/`) into `socle/` of the brain, read-only, and removes what disappeared. Other files are listed, relative to the base, in `socle/_hors-copie.md`; no absolute path is written in the brain. It first sends the proposals waiting on the machine. The share gets `--timeout` milliseconds (8000 by default) to answer; past that, the last copy stays and the failure is recorded.
-- `propose` refuses a path outside the base, under a `_` folder or not ending in `.md`, and any text where the filter finds a password, a key or token, a French social security number, an IBAN, a phone number or an email address. It writes `_propositions/YYYY-MM-DD-<author>-<subject>.md`.
+- `pull` mirrors the text files of the share (`.md`, `.txt`, `.csv`, `.json`, `.yml`, `.yaml`; not `_proposals/` nor `_history/`) into `socle/` of the brain, read-only, and removes what disappeared. Other files are listed, relative to the base, in `socle/_hors-copie.md`; no absolute path is written in the brain. It first sends the proposals waiting on the machine. The share gets `--timeout` milliseconds (8000 by default) to answer; past that, the last copy stays and the failure is recorded.
+- `propose` refuses a path outside the base, under a `_` folder or not ending in `.md`, and any text where the filter finds a password, a key or token, a French social security number, an IBAN, a phone number or an email address. It writes `_proposals/YYYY-MM-DD-<author>-<subject>.md`.
 - Rights, checked by `validate`, `apply` and `reject`: the author must be in `autorises` or be the `referent` of the target document, or be in `AUTORISES.md`; `apply` also accepts a proposal whose `valide_par` (with `valide_le`) is such a person. Only people of `AUTORISES.md` create a document or change `autorises` and `referent`; for anyone else these two fields are kept from the current version.
-- `apply` copies the current version to `_historique/<document path without .md>/YYYY-MM-DD-HHMMSS.md`, writes the new content with `modifie_le`, `modifie_par` and `version` updated and the required fields checked, adds a line under the marker of `CHANGELOG.md`, and moves the proposal to `_propositions/_appliquees/`.
+- `apply` copies the current version to `_history/<document path without .md>/YYYY-MM-DD-HHMMSS.md`, writes the new content with `modifie_le`, `modifie_par` and `version` updated and the required fields checked, adds a line under the marker of `CHANGELOG.md`, and moves the proposal to `_proposals/_appliquees/`.
 - `schedule` registers the Windows task `brain-kit-socle` (at the current user's logon after two minutes, and daily), same principles as the backup task. The logon trigger names the current user, since a trigger for any user needs elevation; if the machine still refuses it, the task is registered with the daily trigger only.
 - `pull`, `propose` and the commands that write on the share refuse a folder without `AUTORISES.md` at its root: pointed at a whole company share, the mirror would copy far more than the base.
 

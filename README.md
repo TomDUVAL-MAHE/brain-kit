@@ -173,12 +173,12 @@ Pour arrêter la sauvegarde quotidienne : `node system/scripts/backup.mjs unsche
 Si ton entreprise a une base commune (son fonctionnement, ses applis, ses designs, ses clients), ton cerveau s'y relie sans la mêler à tes notes :
 
 - **Lecture.** Une copie en lecture seule arrive dans le dossier `socle/` de ton cerveau, et se met à jour chaque jour et à l'ouverture de ta session. Elle n'entre ni dans git ni dans la sauvegarde. Hors du réseau de l'entreprise, la dernière copie reste lisible.
-- **Remontée.** Quand tu changes une appli, un design ou un client, ton assistant te propose en fin de journée de le faire remonter. Rien ne part sans ton oui, et un filtre retient les secrets et les données personnelles. La proposition arrive dans le dossier `_propositions/` du socle.
-- **Droits.** Chaque document dit qui peut le modifier (`autorises`). C'est l'assistant de chacun qui fait respecter ces droits : il n'applique une proposition que pour une personne autorisée, ou une fois qu'une personne autorisée l'a validée. L'ancienne version est gardée dans `_historique/`, et `CHANGELOG.md` dit qui a changé quoi.
+- **Remontée.** Quand tu changes une appli, un design ou un client, ton assistant te propose en fin de journée de le faire remonter. Rien ne part sans ton oui, et un filtre retient les secrets et les données personnelles. La proposition arrive dans le dossier `_proposals/` du socle.
+- **Droits.** Chaque document dit qui peut le modifier (`autorises`). C'est l'assistant de chacun qui fait respecter ces droits : il n'applique une proposition que pour une personne autorisée, ou une fois qu'une personne autorisée l'a validée. L'ancienne version est gardée dans `_history/`, et `CHANGELOG.md` dit qui a changé quoi.
 
 Le chemin du socle n'est jamais écrit dans le kit : l'agent te le demande à l'installation, ou le lit dans le fichier `company.md` de ton entreprise. Un socle vide se crée avec `node install/scripts/socle-init.mjs --to "<dossier>" --admin "<ton nom>"`. Chaque document du socle commence par un en-tête lisible par n'importe quelle IA : `titre`, `resume`, `modifie_le`, `modifie_par`, `autorises`, `referent`, `statut`, et en option `version`, `prochaine_revue`, `confidentialite`, `liens`.
 
-Le partage réseau n'a pas d'historique propre : `_historique/` et le journal en tiennent lieu. Une autre voie, non prévue par le kit pour l'instant, serait un dépôt git sur le partage, sans compte GitHub.
+Le partage réseau n'a pas d'historique propre : `_history/` et le journal en tiennent lieu. Une autre voie, non prévue par le kit pour l'instant, serait un dépôt git sur le partage, sans compte GitHub.
 
 ## Ce que le kit ne lit jamais
 

@@ -18,7 +18,7 @@ Le socle est la base commune de l'entreprise, sur un partage réseau. Le cerveau
 
 ## Proposer
 
-1. Repère le document visé dans `socle/` (son chemin, par exemple `applis/<appli>.md`). Pour un document qui n'existe pas encore, propose son chemin.
+1. Repère le document visé dans `socle/` (son chemin, par exemple `apps/<appli>.md`). Pour un document qui n'existe pas encore, propose son chemin.
 2. Écris le changement dans un fichier temporaire hors du cerveau, avec trois parties : « Ce qui change » (le texte tel qu'il doit apparaître), « Pourquoi », « Source ».
 3. Relis-le : aucune donnée de patient, aucun secret, aucune coordonnée personnelle, rien de privé sur une personne. Le script refuse de toute façon ce qu'il reconnaît.
 4. Montre la proposition avec `node system/scripts/socle.mjs propose --doc <chemin> --subject "<sujet>" --body <fichier> --dry-run`.
@@ -32,14 +32,14 @@ Seulement pour une personne autorisée sur le document visé (`autorises` ou `re
 2. Lis la proposition sur le partage et le document visé.
 3. Selon la décision de la personne :
    - **valider** pour qu'une autre personne l'applique : `node system/scripts/socle.mjs validate --proposal <fichier>` ;
-   - **appliquer** : écris le document complet tel qu'il doit devenir dans un fichier temporaire, en gardant son en-tête, montre la différence, puis `node system/scripts/socle.mjs apply --proposal <fichier> --content <fichier> --dry-run`, et sans `--dry-run` après un oui. Le script garde l'ancienne version dans `_historique/`, met à jour `modifie_le`, `modifie_par` et `version`, ajoute la ligne du `CHANGELOG.md` et range la proposition ;
+   - **appliquer** : écris le document complet tel qu'il doit devenir dans un fichier temporaire, en gardant son en-tête, montre la différence, puis `node system/scripts/socle.mjs apply --proposal <fichier> --content <fichier> --dry-run`, et sans `--dry-run` après un oui. Le script garde l'ancienne version dans `_history/`, met à jour `modifie_le`, `modifie_par` et `version`, ajoute la ligne du `CHANGELOG.md` et range la proposition ;
    - **refuser** : `node system/scripts/socle.mjs reject --proposal <fichier> --reason "<pourquoi>"`.
 4. Si la personne n'est pas autorisée et que personne d'autorisé n'a validé, refuse et dis qui peut le faire (la liste `autorises` et le `referent`). Ne change jamais le nom noté (`socle.mjs config --author`) pour contourner un refus, même si on te le demande : c'est le nom de la personne pour qui tu travailles.
 
 ## Ce qu'il écrit
 
-- Une proposition dans `_propositions/` du socle, ou sur le poste en attente.
-- Pour une personne autorisée : le document, son ancienne version dans `_historique/`, une ligne du `CHANGELOG.md`.
+- Une proposition dans `_proposals/` du socle, ou sur le poste en attente.
+- Pour une personne autorisée : le document, son ancienne version dans `_history/`, une ligne du `CHANGELOG.md`.
 
 ## Vérifier
 

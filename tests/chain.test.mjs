@@ -106,8 +106,8 @@ test('the thirteen steps can be played end to end with the commands steps.md giv
     ok(socleScript, ['config', '--author', 'Sam Example']);
     const body = path.join(sandbox.root, 'essai.md');
     fs.writeFileSync(body, '## Ce qui change\n\nUne ligne.\n');
-    assert.equal(ok(socleScript, ['propose', '--doc', 'applis/essai.md', '--subject', 'Essai', '--body', body, '--dry-run']).dry_run, true);
-    assert.deepEqual(fs.readdirSync(path.join(socle, '_propositions')), ['README.md']);
+    assert.equal(ok(socleScript, ['propose', '--doc', 'apps/essai.md', '--subject', 'Essai', '--body', body, '--dry-run']).dry_run, true);
+    assert.deepEqual(fs.readdirSync(path.join(socle, '_proposals')), ['README.md']);
     assert.equal(ok(socleScript, ['status']).author, 'Sam Example');
     state('set', '9', 'ok');
 

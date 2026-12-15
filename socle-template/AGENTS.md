@@ -11,7 +11,7 @@ Ce dossier est le socle de l'entreprise : une base commune, lue par toute l'équ
 
 ## Ne jamais écrire directement
 
-Personne ne modifie un document du socle à la main ni par une IA. Toute modification passe par une proposition dans `_propositions/`, puis par une personne autorisée.
+Personne ne modifie un document du socle à la main ni par une IA. Toute modification passe par une proposition dans `_proposals/`, puis par une personne autorisée.
 
 ## Qui peut modifier
 
@@ -27,16 +27,16 @@ Seule une personne de [AUTORISES.md](AUTORISES.md) peut créer un document, ou c
 
 ## Proposer
 
-1. Une proposition vise un seul document. Elle part du gabarit [proposition](_gabarits/proposition.md) et se nomme `AAAA-MM-JJ-auteur-sujet.md`.
+1. Une proposition vise un seul document. Elle part du gabarit [proposition](_templates/proposition.md) et se nomme `AAAA-MM-JJ-auteur-sujet.md`.
 2. Elle dit ce qui change, pourquoi, et d'où vient l'information.
 3. Elle ne contient aucune donnée de patient, aucun secret (mot de passe, jeton, clé), aucune coordonnée personnelle, rien de privé sur une personne.
 
 ## Appliquer
 
-1. Garde l'ancienne version dans `_historique/<chemin du document sans .md>/AAAA-MM-JJ-HHMMSS.md`.
+1. Garde l'ancienne version dans `_history/<chemin du document sans .md>/AAAA-MM-JJ-HHMMSS.md`.
 2. Mets à jour l'en-tête : `modifie_le` (la date du jour), `modifie_par` (la personne qui applique), `version` (plus un).
 3. Ajoute une ligne en haut du journal de [CHANGELOG.md](CHANGELOG.md) : date, document, sujet, qui a proposé, qui a appliqué, qui a validé.
-4. Range la proposition dans `_propositions/_appliquees/`, ou dans `_propositions/_refusees/` avec la raison.
+4. Range la proposition dans `_proposals/_appliquees/`, ou dans `_proposals/_refusees/` avec la raison.
 
 Le script `socle.mjs` du second cerveau fait ces quatre gestes. Sans lui, fais-les à la main, dans cet ordre.
 
@@ -46,4 +46,4 @@ Obligatoires : `titre`, `resume` (une ligne), `modifie_le`, `modifie_par`, `auto
 
 Facultatifs : `version`, `prochaine_revue` (date), `confidentialite`, `liens` (applis, clients ou documents liés).
 
-Le gabarit est [document](_gabarits/document.md).
+Le gabarit est [document](_templates/document.md).
