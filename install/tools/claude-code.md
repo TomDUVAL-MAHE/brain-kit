@@ -32,7 +32,7 @@ Le garde-fou (documentation : https://code.claude.com/docs/en/hooks) est un scri
 
 Le garde-fou ne dit jamais oui à la place de la personne : quand il laisse passer, les confirmations habituelles s'appliquent. Les règles d'autorisation d'un dossier ne s'appliquent qu'une fois le dossier déclaré de confiance par la personne, à l'ouverture.
 
-## Plugins (étapes 6 et 9)
+## Plugins (étapes 6 et 11)
 
 Documentation : https://code.claude.com/docs/en/plugins/install
 
@@ -44,7 +44,7 @@ Un plugin s'installe depuis une place de marché, qui peut être un dépôt GitH
 
 Pour `i-have-adhd` (étape 6) : dépôt `ayghri/i-have-adhd`, plugin et place de marché du même nom, donc `i-have-adhd@i-have-adhd`.
 
-Pour le plugin de télémétrie (étape 9) : dépôt `TomDUVAL-MAHE/telemetry-brain-kit`. Prends la ligne d'installation exacte dans son README.
+Pour le plugin de télémétrie (étape 11) : dépôt `TomDUVAL-MAHE/telemetry-brain-kit`. Prends la ligne d'installation exacte dans son README.
 
 Lis toujours le README d'un plugin avec la personne avant de l'installer : un plugin peut lancer des commandes sur le poste.
 
@@ -56,7 +56,7 @@ Documentation : https://code.claude.com/docs/en/mcp
 - Sinon, un fichier `.mcp.json` à la racine du cerveau déclare le serveur, en suivant la page ci-dessus. Aucun jeton en clair dans ce fichier : il est dans git.
 - Ne tape jamais un mot de passe ou un jeton à la place de la personne.
 
-## Revue de la semaine planifiée (étape 9)
+## Revue de la semaine planifiée (étape 11)
 
 Documentation : https://code.claude.com/docs/en/desktop-scheduled-tasks
 
@@ -64,4 +64,4 @@ Dans l'application de bureau : onglet **Code**, **Scheduled** dans la barre lat�
 
 ## Vérifier que tout est lu
 
-Dans une session ouverte sur le cerveau : la liste des skills montre les quinze skills du cerveau, et « qui suis-je ? » répond depuis `me/who-i-am.md`.
+Dans une session ouverte sur le cerveau : la liste des skills montre les seize skills du cerveau, et « qui suis-je ? » répond depuis `me/who-i-am.md`.

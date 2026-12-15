@@ -63,6 +63,13 @@ Pour voir la tâche : `schtasks /Query /TN brain-kit-sauvegarde /V /FO LIST`, ou
 
 Si l'entreprise interdit les tâches planifiées, `schedule` le dit : marque la sauvegarde comme refusée avec la raison, et propose le skill `backup` à lancer à la main.
 
+## Socle d'entreprise (étapes 8 et 9)
+
+- Un socle sur un partage réseau s'écrit avec son chemin réseau complet, entre guillemets : `"\\<serveur>\<partage>\<dossier>"`. Vérifie d'abord qu'il répond : `Test-Path "<chemin>"` doit afficher `True`. Le partage doit être joignable avec la session Windows de la personne : le kit ne demande et n'écrit aucun mot de passe.
+- `socle.mjs schedule` crée la tâche `brain-kit-socle` dans le compte de la personne, sans droits d'administrateur : à l'ouverture de session (deux minutes après) et chaque jour à 12h, avec rattrapage, sans fenêtre (`conhost.exe --headless`, comme la sauvegarde).
+- En télétravail sans VPN, la tâche échoue sans bruit : la dernière copie reste lisible et `socle.mjs status` dit depuis quand. Les propositions faites hors réseau attendent dans `%USERPROFILE%\.brain-kit\socle-propositions` et partent à la mise à jour suivante.
+- La copie locale est en lecture seule (attribut Windows). Ne le retire pas : une copie modifiée serait écrasée à la mise à jour suivante.
+
 ## Quand ça ne passe pas
 
 Un installeur bloqué, un proxy qui refuse un téléchargement, une règle qui interdit un outil : ne cherche pas de détour. Marque l'étape `blocked` avec la raison exacte (le message affiché), et dis à la personne à qui la transmettre dans son entreprise.

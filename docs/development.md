@@ -6,11 +6,12 @@ The root `AGENTS.md` turns a session opened in this folder into the install agen
 
 | Path | What it is |
 |---|---|
-| `AGENTS.md`, `CLAUDE.md`, `install/*.md`, `.claude/skills/install/` | the install agent: its rules, the eleven steps, the sheets per system and per tool |
+| `AGENTS.md`, `CLAUDE.md`, `install/*.md`, `.claude/skills/install/` | the install agent: its rules, the thirteen steps, the sheets per system and per tool |
 | `install/scripts/` | the Node scripts the agent calls (`doctor`, `build-brain`, `sync-skills`, `apply-settings`, `verify`, `uninstall`, `state`) |
 | `brain/` | the template copied into every brain, including the scripts that stay in the brain (`brain/system/scripts/`) |
 | `packs/<role>/files/` | the notes, templates and skills added for a role; roles combine, so two packs never ship the same file, except `system/pack.md`, generated when there are several |
 | `tool-layers/` | the thin layer per AI tool |
+| `socle-template/` | the empty company base that `socle-init` lays on a share; it never names a real company, share or person |
 | `example/` | a brain built by `build-brain` and filled in for an invented person |
 | `tests/` | `node:test` suites, run on Windows, macOS and Linux in CI |
 | `docs/` | this documentation |
@@ -55,6 +56,6 @@ followed by hand-written content. After changing a skill, a brain script or a te
 
 The kit writes `~/.brain-kit/config.json` as `{ "version": 1, "brain_path": "<absolute path>" }`. The optional telemetry plugin (a separate repository) reads it and writes `~/.brain-kit/telemetry.json`. When that file exists with `"enabled": true`, the `my-usage` and `weekly-review` skills of the brain hand over to the plugin and `usage.mjs` computes nothing. Do not add fields to `config.json`.
 
-The backup script of the brain keeps its own settings in `~/.brain-kit/backup.json` (folder, time, task name, result of the last run), for the same reason: a built brain never stores an absolute path.
+The company base script keeps its settings in `~/.brain-kit/socle.json`, and its read-only copy in `socle/` of the brain, which `.gitignore` excludes and `verify` skips (its files still count as link targets). The backup script of the brain keeps its own settings in `~/.brain-kit/backup.json` (folder, time, task name, result of the last run), for the same reason: a built brain never stores an absolute path.
 
 The `learn` skill of the brain reads the plugin's `instincts.json` (schema 1), found through `cards_path` in `~/.brain-kit/telemetry.json`, and files the rules of accepted instincts into the brain after the person says yes. It only reads that file: the contract is `docs/instincts-schema.md` in the plugin repository, not repeated here. The ids already filed go to `system/learned.json` in the brain. The plugin's `weekly-review` accepts an instinct; `learn` files it.

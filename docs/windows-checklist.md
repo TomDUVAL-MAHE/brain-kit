@@ -89,7 +89,7 @@ echo $LASTEXITCODE
 Expected:
 
 - `build-brain` prints `Cerveau créé : <sandbox>\Mon cerveau`, the pack, a file count and a short commit id.
-- `sync-skills` lists the fifteen skills, three target folders with `copiés : 15` or `inchangés : 15`, and `CLAUDE.md : créé`.
+- `sync-skills` lists the sixteen skills, three target folders with `copiés : 16` or `inchangés : 16`, and `CLAUDE.md : créé`.
 - `verify` ends with `Résultat : le cerveau est conforme.` and the exit code is `0`.
 
 Look at what was written:
@@ -115,23 +115,25 @@ This is the real thing and it writes to the real home folder: do it on a machine
 
 1. Open the kit folder in the Claude desktop app (Code tab) or in Claude Code.
 2. Say: `installe mon second cerveau`.
-3. Follow the eleven steps.
+3. Follow the thirteen steps.
 
 What to watch for and note:
 
 | Step | What should happen | Note if |
 |---|---|---|
-| 1 | The agent announces eleven steps and asks about terminal and git comfort | it starts writing before asking |
+| 1 | The agent announces thirteen steps and asks about terminal and git comfort | it starts writing before asking |
 | 2 | It shows the `doctor` report before anything else | a command fails with a path or quoting error |
 | 3 | It proposes `C:\Users\<you>\second-brain` and refuses a OneDrive folder | it accepts a synced folder |
 | 4 | `build-brain`, `sync-skills`, `state move`, `verify` run without error | any of them fails; copy the message |
 | 5 | Obsidian is offered, not imposed | |
 | 6 | Settings are shown before being written | |
 | 7 | Connectors: note which ones the company allows | a connector is blocked by policy |
-| 8 | One question at a time, then `me\who-i-am.md` is written | |
-| 9 | A first usage report is shown; the plugin is offered and can be refused | |
-| 10 | The tests of `install/tests.md` | which tests fail |
-| 11 | `system\install-report.md` exists; "qui suis-je ?" answers in a new session opened on the brain | |
+| 8 | The company base path is asked (or read from `company.md`), `socle\` is filled read-only, the `brain-kit-socle` task is shown before being created | the share cannot be reached; copy the `pull` message |
+| 9 | The person's name is noted; a trial proposal is shown with `--dry-run` and nothing is written on the share without a yes | |
+| 10 | One question at a time, then `me\who-i-am.md` is written | |
+| 11 | A first usage report is shown; the plugin is offered and can be refused | |
+| 12 | The tests of `install/tests.md` | which tests fail |
+| 13 | `system\install-report.md` exists; "qui suis-je ?" answers in a new session opened on the brain | |
 
 ## 6. Daily backup, by hand on a real machine
 
@@ -165,11 +167,32 @@ CI creates and deletes the task, but cannot check that it runs at the right time
 
 6. Clean up: `node system/scripts/backup.mjs unschedule`, then check `schtasks /Query /TN brain-kit-sauvegarde` fails, and delete `cerveau-restaure`. If `restore` pointed `.brain-kit\config.json` at the restored folder, put it back with `node install/scripts/build-brain.mjs` or by editing `brain_path`.
 
+## 7. Company base on a real share, by hand
+
+CI checks the base with a local folder, and its Windows runners are administrators. A real SMB share, and a task created by a standard user, can only be checked on a machine of the company network, logged in as a normal user. Use a test folder on the share, never the team's real base.
+
+1. `Test-Path "<share path>\socle-test"` must be `False`, and `Test-Path "<share path>"` `True`.
+2. From the kit folder, with a brain built: `node install/scripts/socle-init.mjs --to "<share path>\socle-test" --admin "<your name>"`.
+3. From the brain folder:
+
+   ```powershell
+   node system/scripts/socle.mjs config --share "<share path>\socle-test" --author "<your name>"
+   node system/scripts/socle.mjs pull
+   node system/scripts/socle.mjs schedule
+   schtasks /Run /TN brain-kit-socle
+   node system/scripts/socle.mjs status
+   ```
+
+   Expected: `schedule` says the task runs daily **and at logon**, with no UAC prompt (if it says the logon trigger was refused, note it: the daily run with catch-up still works); `socle\` appears in the brain with read-only files; no window appears when the task runs; `status` shows a successful refresh. Log off and on again: two minutes later, `status` shows a new refresh.
+4. Disconnect from the network (or VPN), run `node system/scripts/socle.mjs pull`. Expected: an error that says the base cannot be reached within about ten seconds, and `socle\` still readable.
+5. Clean up: `node system/scripts/socle.mjs unschedule`, then delete `socle-test` on the share.
+
 ## What to send back
 
 - The failing test blocks from part 2, if any.
 - The exit codes of parts 3 and 4.
 - For part 6: whether a window appeared, the Windows version, and the `status` output.
+- For part 7: how long `pull` took with and without the network, and the `status` output.
 - The exact message of any script that failed, with the command that was run.
 
 The `doctor` report holds machine paths and the git identity: share it privately, never in a public issue.

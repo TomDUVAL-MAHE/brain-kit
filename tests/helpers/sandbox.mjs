@@ -12,6 +12,7 @@ export const scripts = {
   state: path.join(kitRoot, 'install', 'scripts', 'state.mjs'),
   syncSkills: path.join(kitRoot, 'install', 'scripts', 'sync-skills.mjs'),
   uninstall: path.join(kitRoot, 'install', 'scripts', 'uninstall.mjs'),
+  socleInit: path.join(kitRoot, 'install', 'scripts', 'socle-init.mjs'),
 };
 
 const SYNC_ENV_NAMES = ['OneDrive', 'OneDriveCommercial', 'OneDriveConsumer'];
