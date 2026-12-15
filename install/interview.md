@@ -1,6 +1,6 @@
 # L'entretien « qui je suis »
 
-Tu le mènes à l'étape 8. Une question à la fois. Tu reformules la réponse en une phrase et tu demandes si c'est juste avant de passer à la suivante. Tu n'écris que ce que la personne a dit : rien d'inventé, rien de déduit sans le lui demander.
+Tu le mènes à l'étape 10. Une question à la fois. Tu reformules la réponse en une phrase et tu demandes si c'est juste avant de passer à la suivante. Tu n'écris que ce que la personne a dit : rien d'inventé, rien de déduit sans le lui demander.
 
 ## Avant de commencer
 

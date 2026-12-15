@@ -14,7 +14,7 @@ function state(sandbox, kit, args) {
   return runJson(scripts.state, [...args, '--kit', kit], { env: sandbox.env });
 }
 
-test('state starts in the kit folder with eleven steps to do', () => {
+test('state starts in the kit folder with thirteen steps to do', () => {
   const sandbox = makeSandbox();
   try {
     const kit = fakeKit(sandbox);
@@ -22,7 +22,7 @@ test('state starts in the kit folder with eleven steps to do', () => {
     const { status, json } = state(sandbox, kit, ['init']);
     assert.equal(status, 0);
     assert.equal(json.where, 'kit');
-    assert.equal(json.steps.length, 11);
+    assert.equal(json.steps.length, 13);
     assert.equal(json.current.id, 1);
     assert.ok(fs.existsSync(path.join(kit, '.install-state.json')));
   } finally {
@@ -48,7 +48,7 @@ test('state refuses to skip a step and asks a reason for blocked steps', () => {
 
     assert.equal(state(sandbox, kit, ['set', '3', 'not_for_role', '--note', 'sans objet']).json.current.id, 4);
     assert.equal(state(sandbox, kit, ['set', '2', 'ok']).json.to_retry.length, 0);
-    assert.equal(state(sandbox, kit, ['set', '12', 'ok']).status, 2);
+    assert.equal(state(sandbox, kit, ['set', '14', 'ok']).status, 2);
     assert.equal(state(sandbox, kit, ['set', '4', 'done']).status, 2);
   } finally {
     sandbox.cleanup();

@@ -19,13 +19,15 @@ Le cerveau est le dossier dont le chemin est donné dans les instructions de ton
 4. Pour chaque projet travaillé aujourd'hui, crée ou complète `journal/YYYY-MM-DD-<projet>.md` depuis `templates/work.md`, si le détail le justifie. Relie-la depuis la note du jour et depuis `journal/journal.md`.
 5. Pour chaque projet touché, mets à jour sa note dans `projects/` : section « État », décisions du jour, prochaines étapes. Si un cockpit est ouvert pour ce chantier, mets aussi à jour son état.
 6. Mets `updated` à la date du jour dans chaque note modifiée.
-7. Montre à la personne la liste des notes modifiées, puis fais un commit git local dans le cerveau : `git add -A` puis `git commit -m "Journal YYYY-MM-DD"`. Aucun envoi vers un dépôt distant.
+7. Si le cerveau a un dossier `socle/` : repère dans le travail du jour ce qui change une appli, un design, un client ou une façon de faire décrits dans le socle. Pour chaque point, dis en une ligne quel document du socle il touche et demande « à remonter au socle ? ». Pour chaque oui, suis le skill `socle`, partie « Proposer ». Rien ne part sans un oui.
+8. Montre à la personne la liste des notes modifiées, puis fais un commit git local dans le cerveau : `git add -A` puis `git commit -m "Journal YYYY-MM-DD"`. Aucun envoi vers un dépôt distant.
 
 ## Ce qu'il écrit
 
 - La note du jour, les notes de travail du jour, les notes de projet touchées.
 - Les liens dans `journal/journal.md`.
 - Un commit git local.
+- Les propositions au socle que la personne a acceptées.
 
 ## Vérifier
 

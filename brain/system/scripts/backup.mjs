@@ -5,6 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { windowsTaskXml, createWindowsTask, windowsTaskExists, deleteWindowsTask } from './lib/scheduled-task.mjs';
 
 const brainRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const scriptPath = fileURLToPath(import.meta.url);
@@ -241,70 +242,6 @@ function recordRun(result) {
   writeSettings(settings);
 }
 
-function xmlEscape(text) {
-  return String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-}
-
-// The task starts conhost in headless mode, which runs Node without opening any window.
-// It needs no administrator right and no script host (VBScript is being retired from Windows).
-export function windowsTaskXml({ nodePath, script, workingDir, time, startDate }) {
-  const systemRoot = process.env.SystemRoot || 'C:\\Windows';
-  const conhost = path.win32.join(systemRoot, 'System32', 'conhost.exe');
-  const args = `--headless "${nodePath}" "${script}" run`;
-  return [
-    '<?xml version="1.0" encoding="UTF-16"?>',
-    '<Task version="1.2" xmlns="http://schemas.microsoft.com/windows/2004/02/mit/task">',
-    '  <RegistrationInfo>',
-    '    <Description>Sauvegarde quotidienne du second cerveau (git bundle), créée par brain-kit.</Description>',
-    '  </RegistrationInfo>',
-    '  <Triggers>',
-    '    <CalendarTrigger>',
-    `      <StartBoundary>${startDate}T${time}:00</StartBoundary>`,
-    '      <Enabled>true</Enabled>',
-    '      <ScheduleByDay>',
-    '        <DaysInterval>1</DaysInterval>',
-    '      </ScheduleByDay>',
-    '    </CalendarTrigger>',
-    '  </Triggers>',
-    '  <Principals>',
-    '    <Principal id="Author">',
-    '      <LogonType>InteractiveToken</LogonType>',
-    '      <RunLevel>LeastPrivilege</RunLevel>',
-    '    </Principal>',
-    '  </Principals>',
-    '  <Settings>',
-    '    <MultipleInstancesPolicy>IgnoreNew</MultipleInstancesPolicy>',
-    '    <DisallowStartIfOnBatteries>false</DisallowStartIfOnBatteries>',
-    '    <StopIfGoingOnBatteries>false</StopIfGoingOnBatteries>',
-    '    <StartWhenAvailable>true</StartWhenAvailable>',
-    '    <RunOnlyIfNetworkAvailable>false</RunOnlyIfNetworkAvailable>',
-    '    <IdleSettings>',
-    '      <StopOnIdleEnd>false</StopOnIdleEnd>',
-    '      <RestartOnIdle>false</RestartOnIdle>',
-    '    </IdleSettings>',
-    '    <AllowStartOnDemand>true</AllowStartOnDemand>',
-    '    <Enabled>true</Enabled>',
-    '    <Hidden>false</Hidden>',
-    '    <ExecutionTimeLimit>PT30M</ExecutionTimeLimit>',
-    '    <Priority>7</Priority>',
-    '  </Settings>',
-    '  <Actions Context="Author">',
-    '    <Exec>',
-    `      <Command>${xmlEscape(conhost)}</Command>`,
-    `      <Arguments>${xmlEscape(args)}</Arguments>`,
-    `      <WorkingDirectory>${xmlEscape(workingDir)}</WorkingDirectory>`,
-    '    </Exec>',
-    '  </Actions>',
-    '</Task>',
-    '',
-  ].join('\r\n');
-}
-
-function schtasks(args) {
-  const result = spawnSync('schtasks.exe', args, { encoding: 'utf8', windowsHide: true, timeout: 60000 });
-  return { ok: !result.error && result.status === 0, stdout: (result.stdout || '').trim(), stderr: (result.stderr || '').trim() };
-}
-
 function today() {
   const now = new Date();
   return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
@@ -312,7 +249,15 @@ function today() {
 
 function schedule(options) {
   const dir = destination({ ...options, to: options.to || readSettings()?.dir || defaultDestination() });
-  const xml = windowsTaskXml({ nodePath: process.execPath, script: scriptPath, workingDir: brainRoot, time: options.time, startDate: today() });
+  const xml = windowsTaskXml({
+    description: 'Sauvegarde quotidienne du second cerveau (git bundle), créée par brain-kit.',
+    nodePath: process.execPath,
+    script: scriptPath,
+    args: ['run'],
+    workingDir: brainRoot,
+    daily: options.time,
+    startDate: today(),
+  });
   const plan = {
     dir,
     time: options.time,
@@ -331,15 +276,8 @@ function schedule(options) {
     writeSettings(settings);
     return { ok: true, scheduled: false, ...plan, message: 'planification automatique : Windows seulement pour l\'instant. Lance « backup.mjs run » à la main.' };
   }
-  const xmlFile = path.join(os.tmpdir(), `${options.taskName}-${process.pid}.xml`);
-  // schtasks reads task files as UTF-16 with a byte order mark.
-  fs.writeFileSync(xmlFile, Buffer.concat([Buffer.from([0xff, 0xfe]), Buffer.from(xml, 'utf16le')]));
-  try {
-    const created = schtasks(['/Create', '/TN', options.taskName, '/XML', xmlFile, '/F']);
-    if (!created.ok) throw new BackupError(`la tâche planifiée n'a pas pu être créée : ${created.stderr || created.stdout}`);
-  } finally {
-    fs.rmSync(xmlFile, { force: true });
-  }
+  const created = createWindowsTask(options.taskName, xml);
+  if (!created.ok) throw new BackupError(`la tâche planifiée n'a pas pu être créée : ${created.stderr || created.stdout}`);
   settings.scheduled = true;
   writeSettings(settings);
   return { ok: true, scheduled: true, ...plan };
@@ -350,12 +288,9 @@ function unschedule(options) {
   const taskName = settings?.task_name || options.taskName;
   let removed = false;
   if (isWindows) {
-    const exists = schtasks(['/Query', '/TN', taskName]).ok;
-    if (exists) {
-      const deleted = schtasks(['/Delete', '/TN', taskName, '/F']);
-      if (!deleted.ok) throw new BackupError(`la tâche planifiée n'a pas pu être supprimée : ${deleted.stderr || deleted.stdout}`);
-      removed = true;
-    }
+    const deleted = deleteWindowsTask(taskName);
+    if (!deleted.ok) throw new BackupError(`la tâche planifiée n'a pas pu être supprimée : ${deleted.stderr}`);
+    removed = deleted.removed;
   }
   if (settings) writeSettings({ ...settings, scheduled: false });
   return { ok: true, task_removed: removed, task_name: taskName, kept_files: settings?.dir || null };
@@ -365,7 +300,7 @@ function status(options) {
   const settings = readSettings();
   const dir = options.to || settings?.dir || null;
   const taskName = settings?.task_name || options.taskName;
-  const task = isWindows ? schtasks(['/Query', '/TN', taskName]).ok : null;
+  const task = isWindows ? windowsTaskExists(taskName) : null;
   return {
     ok: true,
     configured: Boolean(settings?.dir),
