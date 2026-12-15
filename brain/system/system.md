@@ -25,7 +25,9 @@ La source des skills est `system/skills/<name>/SKILL.md`. Après une création o
 - `meeting-notes` : transforme des notes brutes en note de réunion, avec décisions et actions.
 - `end-of-day` : écrit la note du jour, met à jour les projets touchés et fait un commit local.
 - `cockpit` : ouvre, reprend ou ferme le cockpit d'un chantier.
+- `checkpoint` : écrit un point de reprise dans le cockpit actif ou la note du jour.
 - `write-like-me` : rédige un texte dans ton style et apprend de tes corrections.
+- `learn` : range dans le cerveau les règles que tu as validées.
 - `new-skill` : crée un nouveau skill.
 - `new-agent` : aide à écrire un sous-agent.
 - `sync` : recopie les skills vers les dossiers que chaque outil lit.
@@ -34,4 +36,6 @@ La source des skills est `system/skills/<name>/SKILL.md`. Après une création o
 
 ## Scripts
 
-Les scripts du cerveau sont dans `system/scripts/`. Les skills `sync`, `my-usage` et `weekly-review` les lancent.
+Les scripts du cerveau sont dans `system/scripts/`. Les skills `sync`, `my-usage` et `weekly-review` lancent `sync-skills.mjs` et `usage.mjs`.
+
+`guard.mjs` est le garde-fou, facultatif : branché dans `.claude/settings.json`, il refuse qu'un secret soit écrit dans le cerveau. Son profil se règle par la valeur `BRAIN_HOOKS` de ce fichier.

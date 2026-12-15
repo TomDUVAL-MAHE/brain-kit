@@ -11,6 +11,7 @@ Claude Code est l'outil avec lequel le kit est essayé. Cette fiche dit ce que l
 | Skills, pour toute session | `.claude/skills/` du dossier personnel | `sync-skills` |
 | Chemin du cerveau, pour toute session | un bloc délimité dans `.claude/CLAUDE.md` du dossier personnel | `sync-skills` |
 | Réglages proposés | `.claude/settings.json` du cerveau | `apply-settings` |
+| Garde-fou, facultatif | `system/scripts/guard.mjs` du cerveau, branché dans `.claude/settings.json` | `build-brain`, puis `apply-settings --guard` |
 
 Le fichier `CLAUDE.md` d'une ligne existe parce que Claude Code ne lit `AGENTS.md` tout seul que s'il n'y a aucun `CLAUDE.md` dans le dossier ou au-dessus.
 
@@ -22,7 +23,14 @@ Documentation : https://code.claude.com/docs/en/settings et https://code.claude.
 - `model` : `claude-opus-5-5`, et `effortLevel` : `medium` ;
 - `permissions.allow` : la lecture des notes du cerveau, les commandes git locales (`status`, `diff`, `log`, `add`, `commit`), la copie des skills à l'intérieur du cerveau (`sync-skills.mjs --project-only`) et le relevé d'usage (`usage.mjs`). La copie des skills vers le compte, elle, demande toujours une confirmation.
 
-Tout le reste continue de demander une confirmation. Le kit ne propose jamais de mode qui retire les confirmations. Les règles d'autorisation d'un dossier ne s'appliquent qu'une fois le dossier déclaré de confiance par la personne, à l'ouverture.
+Tout le reste continue de demander une confirmation. Le kit ne propose jamais de mode qui retire les confirmations.
+
+Le garde-fou (documentation : https://code.claude.com/docs/en/hooks) est un script du cerveau que Claude Code lance avant chaque écriture et chaque commande : il refuse d'enregistrer un secret dans le cerveau. Propose le profil `minimal`. Avec `--guard minimal` ou `--guard standard`, `apply-settings` l'ajoute aux réglages : un hook `PreToolUse` et la valeur `BRAIN_HOOKS` dans `env`. Les profils :
+- `minimal` : refuse une écriture dans le cerveau qui ajoute une clé, un jeton ou un mot de passe reconnaissable ;
+- `standard` : `minimal`, plus une demande de confirmation avant de modifier `AGENTS.md` ou `.claude/settings.json` du cerveau, avant une suppression récursive qui vise le cerveau (`rm -r`, `rmdir /s`, `rd /s`, `del /s`, `Remove-Item -Recurse` et ses alias, `find -delete`, `xargs rm -r`, aussi dans `bash -c`, `cmd /c`, `powershell -Command`, un groupe `{ ... }` ou un bloc `& { ... }`), avant une suppression qui reçoit une recherche récursive du cerveau (`find ... | xargs rm`, `Get-ChildItem -Recurse ... | Remove-Item`) et avant `git push --force`, `--mirror` ou `--delete` du cerveau ;
+- `off` : ne fait rien. La personne change de profil en modifiant `BRAIN_HOOKS` dans `.claude/settings.json` du cerveau.
+
+Le garde-fou ne dit jamais oui à la place de la personne : quand il laisse passer, les confirmations habituelles s'appliquent. Les règles d'autorisation d'un dossier ne s'appliquent qu'une fois le dossier déclaré de confiance par la personne, à l'ouverture.
 
 ## Plugins (étapes 6 et 9)
 
@@ -56,4 +64,4 @@ Dans l'application de bureau : onglet **Code**, **Scheduled** dans la barre lat�
 
 ## Vérifier que tout est lu
 
-Dans une session ouverte sur le cerveau : la liste des skills montre les douze skills du cerveau, et « qui suis-je ? » répond depuis `me/who-i-am.md`.
+Dans une session ouverte sur le cerveau : la liste des skills montre les quatorze skills du cerveau, et « qui suis-je ? » répond depuis `me/who-i-am.md`.

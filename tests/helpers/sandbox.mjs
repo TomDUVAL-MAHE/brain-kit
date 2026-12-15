@@ -11,6 +11,7 @@ export const scripts = {
   verify: path.join(kitRoot, 'install', 'scripts', 'verify.mjs'),
   state: path.join(kitRoot, 'install', 'scripts', 'state.mjs'),
   syncSkills: path.join(kitRoot, 'install', 'scripts', 'sync-skills.mjs'),
+  uninstall: path.join(kitRoot, 'install', 'scripts', 'uninstall.mjs'),
 };
 
 const SYNC_ENV_NAMES = ['OneDrive', 'OneDriveCommercial', 'OneDriveConsumer'];

@@ -22,8 +22,11 @@ import {
   listTree,
   readConfig,
   writeConfig,
+  configPath,
   today,
 } from './lib/brain.mjs';
+import { hashPath, kitCommit, recordInManifest } from './lib/manifest.mjs';
+import { walkFiles } from './lib/markdown.mjs';
 
 const FIRST_COMMIT_MESSAGE = 'Création du second cerveau';
 
@@ -197,6 +200,19 @@ function writeBrain({ target, pack, created, replacements, options, env, home, a
     result.git = { commit, identity_set_in_brain: identity.local };
     writeConfig(result.brain_path, home);
     result.config_written = true;
+    recordInManifest({
+      home,
+      brainPath: result.brain_path,
+      kitCommit: kitCommit(env),
+      entries: [
+        { path: result.brain_path, scope: 'brain', kind: 'created', type: 'dir', by: 'build-brain' },
+        // Never walk into .git: git may repack its loose objects in the background meanwhile.
+        ...walkFiles(result.brain_path, { skipDirs: new Set(['.git']), skipPaths: new Set() })
+          .map((rel) => path.join(result.brain_path, ...rel.split('/')))
+          .map((file) => ({ path: file, scope: 'brain', kind: 'created', type: 'file', hash: hashPath(file), by: 'build-brain' })),
+        { path: configPath(home), scope: 'kit-data', kind: 'created', type: 'file', hash: hashPath(configPath(home)), by: 'build-brain' },
+      ],
+    });
   }
   return result;
 }

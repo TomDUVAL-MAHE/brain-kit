@@ -14,6 +14,7 @@ Une note par chantier en cours : `projects/cockpits/<chantier>.md`, créée depu
 - le critère de fin, qui dit quand il est terminé ;
 - les étapes, cochées au fur et à mesure ;
 - l'état, mis à jour à chaque session ;
+- la reprise, écrite par le skill `checkpoint` avant une pause ;
 - le journal des décisions, daté.
 
 Le skill `cockpit` ouvre, reprend ou ferme un cockpit.

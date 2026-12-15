@@ -25,6 +25,15 @@ Projet : <!-- Un lien wiki vers la note du projet, s'il y en a un. -->
 
 <!-- Où en est le chantier, ce qui est en cours, ce qui bloque. Mis à jour à chaque session. -->
 
+## Reprise
+
+<!-- Le dernier point de reprise, écrit par le skill checkpoint avant une pause ; il remplace le précédent. -->
+- Objectif :
+- Décisions prises :
+- Fichiers touchés :
+- Ce qui reste :
+- Prochaine action :
+
 ## Journal des décisions
 
 <!-- Une ligne par décision : date, décision, raison. -->

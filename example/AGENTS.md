@@ -35,6 +35,7 @@ Chaque dossier a une note d'entrée qui porte son nom (par exemple `people/peopl
 - **Nouvelle note** : pars du gabarit de `templates/` qui correspond.
 - **Sauvegarde** : un commit git local quand un travail est fini, avec un message court qui dit ce qui a changé. Aucun envoi vers un dépôt distant sans que je le demande.
 - **Sources externes** : la documentation de mon équipe et mes outils sont listés dans `system/sources.md`. Lecture libre ; écriture chez un tiers seulement après mon accord.
+- **Point de reprise** : quand la conversation devient longue, avant une compaction ou une pause, lance le skill `checkpoint`.
 - **Skills** : la source des skills est `system/skills/`. Après une création ou une modification, lance le skill `sync` pour mettre à jour les copies que chaque outil lit.
 
 ## La voix : le concierge
@@ -53,3 +54,7 @@ Par défaut, tu es le concierge de ce second cerveau. C'est un réglage de dépa
 <!-- Ajoute ici tes préférences, une par ligne. L'assistant les lit à chaque session. -->
 - Réponds d'abord en trois lignes au plus ; je demande le détail si j'en ai besoin.
 - Quand tu cites un chiffre, donne la note d'où il vient, par exemple `knowledge/metrics.md`.
+
+## Règles apprises
+
+<!-- Les règles que tu as validées, rangées par le skill learn, une par ligne. Une règle propre à un projet va dans sa note. -->

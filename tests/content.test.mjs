@@ -8,7 +8,7 @@ import { isTextFile, listTree, listPacks, brainSource, BUILD_TOKENS } from '../i
 
 const EM_DASH = String.fromCharCode(0x2014);
 const EXPECTED_SKILLS = [
-  'capture', 'cockpit', 'end-of-day', 'meeting-notes', 'my-usage', 'new-agent',
+  'capture', 'checkpoint', 'cockpit', 'end-of-day', 'learn', 'meeting-notes', 'my-usage', 'new-agent',
   'new-skill', 'search', 'sync', 'update-person', 'weekly-review', 'write-like-me',
 ];
 
@@ -25,7 +25,7 @@ test('no text file uses an em dash, except the license', () => {
   assert.deepEqual(offenders, []);
 });
 
-test('the brain template ships the twelve common skills in the open format', () => {
+test('the brain template ships the fourteen common skills in the open format', () => {
   const skillsDir = path.join(brainSource, 'system', 'skills');
   assert.deepEqual(fs.readdirSync(skillsDir).sort(), EXPECTED_SKILLS);
   assert.deepEqual(skillProblems(skillsDir), []);
