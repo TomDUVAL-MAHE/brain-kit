@@ -111,7 +111,16 @@ function isInside(child, parent) {
   return rel === '' || (!rel.startsWith('..') && !path.isAbsolute(rel));
 }
 
+// A scheduled task may not see a Path edited minutes earlier (portable Git): schedule stores git's full path.
 function findGit() {
+  const saved = readSettings()?.git;
+  if (saved) {
+    try {
+      if (fs.statSync(saved).isFile()) return saved;
+    } catch {
+      // Moved or removed since: fall back to the Path.
+    }
+  }
   const pathVar = process.env.PATH || process.env.Path || '';
   const extensions = isWindows ? (process.env.PATHEXT || '.COM;.EXE;.BAT;.CMD').split(';').filter(Boolean) : [''];
   for (const dir of pathVar.split(path.delimiter)) {
@@ -316,7 +325,7 @@ function schedule(options) {
   if (options.dryRun) return { ok: true, dry_run: true, ...plan };
 
   fs.mkdirSync(dir, { recursive: true });
-  const settings = { ...(readSettings() || {}), version: 1, dir, time: options.time, keep: options.keep, task_name: options.taskName };
+  const settings = { ...(readSettings() || {}), version: 1, dir, time: options.time, keep: options.keep, task_name: options.taskName, git: findGit() };
   if (!isWindows) {
     settings.scheduled = false;
     writeSettings(settings);
@@ -480,15 +489,16 @@ function main() {
     try {
       result = handlers[options.command](options);
     } catch (error) {
-      if (options.command === 'run' && error instanceof BackupError) recordRun({ ok: false, error: error.message });
+      // Nobody watches the 17h run: every failure is recorded, not only the expected ones.
+      if (options.command === 'run') recordRun({ ok: false, error: error.message });
       throw error;
     }
     if (options.command === 'run') recordRun(result);
     process.stdout.write(options.json ? `${JSON.stringify(result, null, 2)}\n` : `${human(options.command, result).join('\n')}\n`);
   } catch (error) {
-    if (!(error instanceof BackupError)) throw error;
-    if (options.json) process.stdout.write(`${JSON.stringify({ ok: false, error: error.message }, null, 2)}\n`);
-    else process.stderr.write(`Erreur : ${error.message}\n`);
+    const message = error instanceof BackupError ? error.message : `erreur inattendue : ${error.message}`;
+    if (options.json) process.stdout.write(`${JSON.stringify({ ok: false, error: message }, null, 2)}\n`);
+    else process.stderr.write(`Erreur : ${message}\n`);
     process.exitCode = 1;
   }
 }

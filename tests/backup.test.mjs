@@ -118,6 +118,13 @@ test('backup refuses a folder inside the brain and records the failure', () => {
     assert.equal(settings.last_ok, false);
     assert.match(settings.last_error, /dans le cerveau/);
     assert.equal(backup(brain, ['run'], sandbox).status, 1);
+
+    const blocker = path.join(sandbox.root, 'not a folder');
+    fs.writeFileSync(blocker, 'file');
+    const unexpected = backup(brain, ['run', '--to', path.join(blocker, 'backups')], sandbox);
+    assert.equal(unexpected.status, 1);
+    assert.match(unexpected.json.error, /inattendue/);
+    assert.equal(JSON.parse(fs.readFileSync(path.join(sandbox.home, '.brain-kit', 'backup.json'), 'utf8')).last_ok, false);
     assert.equal(runNode(path.join(brain, 'system', 'scripts', 'backup.mjs'), ['explode'], { env: sandbox.env }).status, 1);
   } finally {
     sandbox.cleanup();
@@ -159,7 +166,8 @@ test('schedule --dry-run writes nothing and describes a hidden daily task that c
   }
 });
 
-test('schedule stores the folder, and creates then removes the Windows task', () => {
+// Registering a real task is only done on CI runners: a developer's Windows machine keeps its scheduler untouched.
+test('schedule stores the folder, and creates then removes the Windows task', { skip: isWindows && !process.env.CI }, () => {
   const sandbox = makeSandbox();
   const taskName = `brain-kit-test-${process.pid}`;
   try {
@@ -171,11 +179,14 @@ test('schedule stores the folder, and creates then removes the Windows task', ()
     const settings = JSON.parse(fs.readFileSync(path.join(sandbox.home, '.brain-kit', 'backup.json'), 'utf8'));
     assert.equal(settings.dir, target);
     assert.equal(settings.task_name, taskName);
+    assert.ok(fs.statSync(settings.git).isFile());
 
     const status = backup(brain, ['status'], sandbox);
     assert.equal(status.json.dir, target);
     assert.equal(status.json.task_present, isWindows ? true : null);
-    assert.equal(backup(brain, ['run'], sandbox).status, 0);
+    // The task may run with a Path that has no git on it: the stored path is enough.
+    const noPath = runJson(path.join(brain, 'system', 'scripts', 'backup.mjs'), ['run'], { env: { ...sandbox.env, PATH: '', Path: '' }, cwd: sandbox.root });
+    assert.equal(noPath.status, 0, noPath.stdout);
     assert.equal(backup(brain, ['status'], sandbox).json.bundles.length, 1);
 
     const removed = backup(brain, ['unschedule'], sandbox);
