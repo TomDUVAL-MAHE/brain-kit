@@ -29,4 +29,4 @@ Les tests 5 et 6 demandent un connecteur. Si l'étape 7 est `blocked` ou `not_fo
 
 ## Noter le résultat
 
-Quand tout est passé : `node install/scripts/state.mjs set 10 ok --note "tests 1 à 8 passés"`. Si un test n'a pas pu être fait, écris lequel et pourquoi dans la note, par exemple `--note "tests 1 à 4, 7 et 8 passés ; 5 et 6 non faits : connecteur bloqué"`.
+Quand tout est passé : `node install/scripts/state.mjs set 12 ok --note "tests 1 à 8 passés"`. Si un test n'a pas pu être fait, écris lequel et pourquoi dans la note, par exemple `--note "tests 1 à 4, 7 et 8 passés ; 5 et 6 non faits : connecteur bloqué"`.

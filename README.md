@@ -6,15 +6,15 @@ Le kit contient deux choses : le gabarit du cerveau, et un agent d'installation 
 
 ## Comment ça se passe
 
-L'installation est une conversation guidée en onze étapes, que tu peux arrêter et reprendre à tout moment. L'agent te montre ce qu'il va lire ou écrire avant de le faire, et c'est toi qui dis oui.
+L'installation est une conversation guidée en treize étapes, que tu peux arrêter et reprendre à tout moment. L'agent te montre ce qu'il va lire ou écrire avant de le faire, et c'est toi qui dis oui.
 
 > **Toi** : Installe mon second cerveau.
 >
-> **Agent** : Étape 1 sur 11, l'accueil. On va passer par onze étapes, de l'inventaire de ton poste jusqu'aux tests. À l'étape 2, je lis seulement ce que décrit `install/inventory.md`, jamais tes documents ni tes messageries. Tu es à l'aise avec le terminal et git, ou tu préfères que je lance les commandes et que je t'explique ?
+> **Agent** : Étape 1 sur 13, l'accueil. On va passer par treize étapes, de l'inventaire de ton poste jusqu'aux tests. À l'étape 2, je lis seulement ce que décrit `install/inventory.md`, jamais tes documents ni tes messageries. Tu es à l'aise avec le terminal et git, ou tu préfères que je lance les commandes et que je t'explique ?
 >
 > **Toi** : Lance-les et explique-moi. On peut commencer.
 >
-> **Agent** : Étape 2 sur 11, l'inventaire du poste. Je lance `doctor`, qui lit ton poste sans rien écrire. […] Le poste est prêt : Node, git et Claude Code sont là. Étape 3 sur 11 : ton métier, c'est développeur, designer ou produit ?
+> **Agent** : Étape 2 sur 13, l'inventaire du poste. Je lance `doctor`, qui lit ton poste sans rien écrire. […] Le poste est prêt : Node, git et Claude Code sont là. Étape 3 sur 13 : ton métier, c'est développeur, designer ou produit ?
 >
 > **Toi** : Produit. Mais je dois filer, on reprend demain ?
 >

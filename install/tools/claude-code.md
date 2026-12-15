@@ -32,7 +32,7 @@ Le garde-fou (documentation : https://code.claude.com/docs/en/hooks) est un scri
 
 Le garde-fou ne dit jamais oui à la place de la personne : quand il laisse passer, les confirmations habituelles s'appliquent. Les règles d'autorisation d'un dossier ne s'appliquent qu'une fois le dossier déclaré de confiance par la personne, à l'ouverture.
 
-## Plugins (étapes 6 et 9)
+## Plugins (étapes 6 et 11)
 
 Documentation : https://code.claude.com/docs/en/plugins/install
 
@@ -64,4 +64,4 @@ Dans l'application de bureau : onglet **Code**, **Scheduled** dans la barre lat�
 
 ## Vérifier que tout est lu
 
-Dans une session ouverte sur le cerveau : la liste des skills montre les quinze skills du cerveau, et « qui suis-je ? » répond depuis `me/who-i-am.md`.
+Dans une session ouverte sur le cerveau : la liste des skills montre les seize skills du cerveau, et « qui suis-je ? » répond depuis `me/who-i-am.md`.
