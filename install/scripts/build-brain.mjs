@@ -19,6 +19,9 @@ import {
   isTextFile,
   listPacks,
   readPack,
+  parsePackList,
+  composePackHub,
+  PACK_HUB,
   listTree,
   readConfig,
   writeConfig,
@@ -37,13 +40,14 @@ class BuildError extends Error {
   }
 }
 
-function copyTree(sourceRoot, targetRoot, replacements, { refuseOverwrite = false } = {}) {
+function copyTree(sourceRoot, targetRoot, replacements, { refuseOverwrite = false, skip = [] } = {}) {
   const written = [];
   for (const rel of listTree(sourceRoot)) {
+    if (skip.includes(rel)) continue;
     const from = path.join(sourceRoot, ...rel.split('/'));
     const to = path.join(targetRoot, ...rel.split('/'));
     if (refuseOverwrite && fs.existsSync(to)) {
-      throw new BuildError(`le paquet du métier écrase un fichier du socle : ${rel}`);
+      throw new BuildError(`le paquet du métier écrase un fichier déjà écrit : ${rel}`);
     }
     fs.mkdirSync(path.dirname(to), { recursive: true });
     if (isTextFile(from)) {
@@ -118,8 +122,10 @@ function build(options) {
   const home = homeDir();
   const packs = listPacks();
   if (!options.name) throw new UsageError('il manque --name <nom du cerveau>');
-  if (!options.pack) throw new UsageError(`il manque --pack <${packs.join('|')}>`);
-  if (!packs.includes(options.pack)) throw new UsageError(`paquet inconnu : ${options.pack} (attendu : ${packs.join(', ')})`);
+  const packNames = parsePackList(options.pack);
+  if (!packNames.length) throw new UsageError(`il manque --pack <${packs.join('|')}>, ou plusieurs séparés par des virgules`);
+  const unknownPacks = packNames.filter((name) => !packs.includes(name));
+  if (unknownPacks.length) throw new UsageError(`paquet inconnu : ${unknownPacks.join(', ')} (attendu : ${packs.join(', ')})`);
   const nameProblem = brainNameProblem(options.name);
   if (nameProblem) throw new BuildError(`nom refusé : ${nameProblem}`, { code: 'bad_name' });
   if (options.date && !/^\d{4}-\d{2}-\d{2}$/.test(options.date)) throw new UsageError('--date attend AAAA-MM-JJ');
@@ -146,18 +152,18 @@ function build(options) {
   }
   if (!asExample) globalIdentityOrFlags(options, env);
 
-  const pack = readPack(options.pack);
+  const selected = packNames.map((name) => readPack(name));
   const created = options.date || today();
   const replacements = {
     __BRAIN_NAME__: options.name,
     __CREATED__: created,
-    __PACK__: pack.name,
-    __PACK_LABEL__: pack.label,
+    __PACK__: packNames.join(', '),
+    __PACK_LABEL__: selected.map((pack) => pack.label).join(', '),
   };
 
   const existedBefore = fs.existsSync(target);
   try {
-    return writeBrain({ target, pack, created, replacements, options, env, home, asExample });
+    return writeBrain({ target, selected, created, replacements, options, env, home, asExample });
   } catch (error) {
     // The target was absent or empty before this run, so everything in it is ours to remove.
     if (existedBefore) for (const name of fs.readdirSync(target)) fs.rmSync(path.join(target, name), { recursive: true, force: true });
@@ -166,10 +172,24 @@ function build(options) {
   }
 }
 
-function writeBrain({ target, pack, created, replacements, options, env, home, asExample }) {
+function writeBrain({ target, selected, created, replacements, options, env, home, asExample }) {
   fs.mkdirSync(target, { recursive: true });
   const files = copyTree(brainSource, target, replacements);
-  files.push(...copyTree(pack.filesDir, target, replacements, { refuseOverwrite: true }));
+  const several = selected.length > 1;
+  for (const pack of selected) {
+    files.push(...copyTree(pack.filesDir, target, replacements, { refuseOverwrite: true, skip: several ? [PACK_HUB] : [] }));
+  }
+  if (several) {
+    let hub = composePackHub(selected);
+    for (const [token, value] of Object.entries(replacements)) hub = hub.split(token).join(value);
+    fs.writeFileSync(path.join(target, ...PACK_HUB.split('/')), hub);
+    files.push(PACK_HUB);
+  }
+  const packNames = selected.map((pack) => pack.name);
+  // One pack keeps the original shape of brain.json; several add the list.
+  const meta = several
+    ? { version: 1, name: options.name, pack: packNames.join(','), packs: packNames, created }
+    : { version: 1, name: options.name, pack: packNames[0], created };
   for (const item of BRAIN_LAYER_FILES) {
     const from = path.join(kitRoot, ...item.from);
     const to = path.join(target, ...item.to);
@@ -179,7 +199,7 @@ function writeBrain({ target, pack, created, replacements, options, env, home, a
   }
   fs.writeFileSync(
     path.join(target, 'system', 'brain.json'),
-    `${JSON.stringify({ version: 1, name: options.name, pack: pack.name, created }, null, 2)}\n`,
+    `${JSON.stringify(meta, null, 2)}\n`,
   );
   const skillsSynced = syncProjectSkills(target, env);
 
@@ -187,7 +207,8 @@ function writeBrain({ target, pack, created, replacements, options, env, home, a
     ok: true,
     brain_path: canonical(target),
     name: options.name,
-    pack: pack.name,
+    pack: packNames.join(','),
+    packs: packNames,
     created,
     files: files.length + 1,
     skills_synced: skillsSynced,
@@ -233,8 +254,9 @@ function main() {
     }));
     if (options.help) {
       return printLines([
-        'Usage : node install/scripts/build-brain.mjs --name <nom> --pack <developer|designer|product>',
+        'Usage : node install/scripts/build-brain.mjs --name <nom> --pack <métier>[,<métier>...]',
         '        [--parent <dossier parent>] [--git-name <nom>] [--git-email <mail>] [--replace-config] [--json]',
+        `Métiers : ${listPacks().join(', ')}. Plusieurs se combinent, séparés par des virgules : --pack developer,clients`,
         'Crée le cerveau dans <dossier parent>/<nom> (par défaut dans le dossier personnel).',
       ]);
     }
@@ -242,7 +264,7 @@ function main() {
     if (options.json) return printJson(result);
     printLines([
       `Cerveau créé : ${result.brain_path}`,
-      `Paquet : ${result.pack}, ${result.files} fichiers`,
+      `${result.packs.length > 1 ? 'Paquets' : 'Paquet'} : ${result.packs.join(', ')}, ${result.files} fichiers`,
       result.git ? `Premier commit : ${result.git.commit}` : 'Sans dépôt git (mode exemple)',
       result.git && result.git.identity_set_in_brain ? 'Identité git réglée dans ce cerveau seulement.' : '',
     ].filter(Boolean));

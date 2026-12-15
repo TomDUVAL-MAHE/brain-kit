@@ -9,6 +9,7 @@ import {
   isTextFile,
   listPacks,
   listTree,
+  brainPacks,
   readBrainMeta,
   readConfig,
   configPath,
@@ -20,7 +21,7 @@ const COPY_TARGETS = [['.claude', 'skills'], ['.agents', 'skills']];
 const COPY_MARKER = '.brain-kit-copy';
 
 function checkTree(brain, meta) {
-  const missing = expectedFiles(meta.pack).filter((rel) => !fs.existsSync(path.join(brain, ...rel.split('/'))));
+  const missing = expectedFiles(brainPacks(meta)).filter((rel) => !fs.existsSync(path.join(brain, ...rel.split('/'))));
   return missing.length
     ? { status: 'fail', message: `fichiers attendus absents : ${missing.join(', ')}`, details: missing }
     : { status: 'ok', message: 'arborescence complète' };
@@ -175,10 +176,11 @@ function main() {
   const checks = [];
   const add = (id, result) => checks.push({ id, ...result });
   const meta = readBrainMeta(brain);
-  if (!meta || !listPacks().includes(meta.pack)) {
+  const packs = brainPacks(meta);
+  if (!meta || !packs.length || !packs.every((name) => listPacks().includes(name))) {
     add('meta', { status: 'fail', message: 'system/brain.json absent, illisible ou paquet inconnu' });
   } else {
-    add('meta', { status: 'ok', message: `cerveau "${meta.name}", paquet ${meta.pack}` });
+    add('meta', { status: 'ok', message: `cerveau "${meta.name}", ${packs.length > 1 ? 'paquets' : 'paquet'} ${packs.join(', ')}` });
     add('tree', checkTree(brain, meta));
   }
   add('tokens', checkTokens(brain));

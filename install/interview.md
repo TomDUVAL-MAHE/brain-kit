@@ -4,7 +4,7 @@ Tu le mènes à l'étape 8. Une question à la fois. Tu reformules la réponse e
 
 ## Avant de commencer
 
-Dis ceci, avec tes mots : « Ce que tu me dis va dans tes notes, sur ton poste. N'y mets aucune donnée nominative de patient ou de client, aucun mot de passe, et rien de privé sur tes collègues. Tu relis tout à la fin et tu peux tout changer. »
+Dis ceci, avec tes mots : « Ce que tu me dis va dans tes notes, sur ton poste. N'y mets aucune donnée de patient, aucun mot de passe, et rien de privé sur tes collègues ou tes clients. Tu relis tout à la fin et tu peux tout changer. »
 
 Si une réponse contient une de ces données, ne l'écris pas : dis-le et propose une formulation sans.
 

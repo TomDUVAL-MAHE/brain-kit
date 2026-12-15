@@ -48,6 +48,21 @@ Page officielle : https://cli.github.com/
 
 Vérifie `gh --version`. S'il manque, la page donne la commande d'installation pour Windows ; des archives autonomes sont aussi publiées sur la page des versions du projet.
 
+## Sauvegarde vers le drive (étape 4, facultatif)
+
+Le cerveau reste hors de OneDrive ; seule sa sauvegarde y va. Le script `system/scripts/backup.mjs` du cerveau fait tout, sans droits d'administrateur :
+
+- `schedule --dry-run` montre le dossier proposé (`<OneDrive>\brain-kit-backups\<nom du cerveau>`, avec le OneDrive de l'entreprise en premier) et la tâche, sans rien écrire ;
+- `schedule` crée la tâche planifiée `brain-kit-sauvegarde` dans le compte de la personne : chaque jour à 17h, lancée dès que possible si le poste était éteint à 17h, même sur batterie ;
+- la tâche lance Node par `conhost.exe --headless` : aucune fenêtre ne s'ouvre, et rien ne dépend de VBScript ;
+- `run` sauvegarde tout de suite, `status` dit comment s'est passée la dernière, `unschedule` retire la tâche et garde les fichiers.
+
+La tâche appelle Node par son chemin complet. Si Node change de dossier (nouvelle archive décompressée ailleurs), relance `schedule`.
+
+Pour voir la tâche : `schtasks /Query /TN brain-kit-sauvegarde /V /FO LIST`, ou le Planificateur de tâches, à la racine de la bibliothèque.
+
+Si l'entreprise interdit les tâches planifiées, `schedule` le dit : marque la sauvegarde comme refusée avec la raison, et propose le skill `backup` à lancer à la main.
+
 ## Quand ça ne passe pas
 
 Un installeur bloqué, un proxy qui refuse un téléchargement, une règle qui interdit un outil : ne cherche pas de détour. Marque l'étape `blocked` avec la raison exacte (le message affiché), et dis à la personne à qui la transmettre dans son entreprise.

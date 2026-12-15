@@ -120,13 +120,16 @@ second-brain/                 le nom et l'emplacement sont à toi
 ├── me/                       qui tu es, tes objectifs, ta façon de travailler
 ├── projects/                 tes projets, et un cockpit par chantier en cours
 ├── people/                   les personnes avec qui tu travailles
+├── clients/                  tes clients, si tu as pris le volet relation client
 ├── journal/                  une note par jour, tes réunions
 ├── knowledge/                ta veille et ta boîte de réception
 ├── templates/                la forme de chaque type de note
-└── system/                   tes skills, tes sources externes, trois scripts
+└── system/                   tes skills, tes sources externes, quatre scripts
 ```
 
-Quatorze skills sont livrés : `capture`, `search`, `update-person`, `meeting-notes`, `end-of-day`, `cockpit`, `checkpoint`, `write-like-me`, `learn`, `new-skill`, `new-agent`, `sync`, `my-usage`, `weekly-review`. Aucun agent n'est livré : tu crées les tiens quand tu en as besoin.
+Quinze skills sont livrés : `capture`, `search`, `update-person`, `meeting-notes`, `end-of-day`, `cockpit`, `checkpoint`, `write-like-me`, `learn`, `new-skill`, `new-agent`, `sync`, `my-usage`, `weekly-review`, `backup`. Le volet relation client ajoute `client-log`. Aucun agent n'est livré : tu crées les tiens quand tu en as besoin.
+
+Tu peux combiner plusieurs métiers, et ajouter un volet relation client (une fiche par client, ses demandes, vos échanges) si tu suis des clients. Un seul métier reste le cas le plus simple.
 
 Le dossier `example/` montre un cerveau rempli pour une personne inventée.
 
@@ -136,9 +139,32 @@ Le dossier `example/` montre un cerveau rempli pour une personne inventée.
 - Un dossier `.brain-kit` dans ton dossier personnel : un fichier `config.json` qui donne le chemin du cerveau, un fichier `manifest.json` qui liste ce que le kit a écrit, et les sauvegardes.
 - Pour chaque outil d'IA déjà présent (Claude Code, Copilot, Codex) : une copie des skills dans son dossier de skills, et un bloc délimité dans son fichier d'instructions, qui dit où est le cerveau. Un fichier qui existait est sauvegardé avant, et son contenu est gardé. Un skill du même nom qui n'est pas au kit n'est jamais écrasé.
 
+- Si tu acceptes la sauvegarde : un fichier `backup.json` dans `.brain-kit`, les fichiers de sauvegarde dans le dossier choisi, et, sous Windows, une tâche planifiée `brain-kit-sauvegarde` dans ton compte.
+
 Tu vois chaque écriture avant qu'elle ait lieu, et tu peux refuser celles qui touchent à ton compte.
 
 Pour Claude Code, l'agent te propose aussi un garde-fou facultatif, rangé dans ton cerveau : il refuse qu'un secret (clé, jeton, mot de passe) y soit écrit.
+
+## Sauvegarde, facultative
+
+Ton cerveau garde son historique sur ton poste avec git, sans compte GitHub. Pendant l'installation, l'agent te propose en plus une sauvegarde dans ton drive :
+
+- chaque jour à 17h, une copie complète du cerveau (un seul fichier `.bundle`, tout l'historique) part dans un dossier de ton drive, OneDrive par défaut ;
+- si ton poste était éteint à 17h, elle se fait dès qu'il se rallume ;
+- les notes pas encore validées le sont d'abord, par un commit local ;
+- les 7 dernières copies sont gardées.
+
+Le cerveau lui-même reste hors du drive. La planification automatique existe sous Windows ; sous macOS et Linux, pour l'instant, tu lances la sauvegarde à la main (`node system/scripts/backup.mjs run` depuis le cerveau, ou le skill `backup`).
+
+Pour restaurer, prends le fichier le plus récent du dossier de sauvegarde. Git suffit, même si le cerveau a disparu :
+
+```
+git clone "<dossier de sauvegarde>/cerveau-AAAA-MM-JJ-HHMM.bundle" "<nouveau dossier>"
+```
+
+Puis, dans le nouveau dossier : `git remote remove origin` (le clone pointe encore vers le fichier de sauvegarde), et `node system/scripts/sync-skills.mjs` pour que tes outils retrouvent le cerveau. Si un cerveau est encore là, le skill `backup` fait tout ça pour toi (`backup.mjs restore --from "<fichier>" --to "<nouveau dossier>"`).
+
+Pour arrêter la sauvegarde quotidienne : `node system/scripts/backup.mjs unschedule`. Les copies déjà faites restent.
 
 ## Ce que le kit ne lit jamais
 

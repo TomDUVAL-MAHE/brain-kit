@@ -39,14 +39,14 @@ Les étapes 1 à 4 et l'étape 8 font le cerveau : fais-les en priorité, dans l
 
 ## Étape 3 : Choix
 
-**But.** Trois décisions : le métier, le nom du cerveau, son emplacement.
+**But.** Trois décisions : le ou les métiers, le nom du cerveau, son emplacement.
 
 **Ce que tu fais.**
-1. Métier : `developer`, `designer` ou `product`. Explique que le métier ajoute quelques notes et gabarits au socle, rien de plus.
+1. Métier : `developer`, `designer` ou `product`. Explique que le métier ajoute quelques notes et gabarits au socle, rien de plus. Si la personne fait plusieurs métiers, elle peut en garder plusieurs. Demande aussi si elle suit des clients : si oui, ajoute le volet `clients` (une fiche par client, ses demandes, vos échanges, et le skill `client-log`). Un seul métier reste le cas simple : ne propose une combinaison que si la personne la décrit.
 2. Nom du cerveau : c'est le nom du dossier. Propose `second-brain`. Pas de caractère spécial.
 3. Emplacement : propose le dossier personnel (la ligne « Dossier personnel » de `doctor`). La personne peut choisir un autre dossier, hors de tout dossier synchronisé (OneDrive, iCloud, Dropbox) et hors d'un dépôt de code.
 4. Vérifie l'emplacement : `node install/scripts/doctor.mjs --target "<dossier parent>/<nom>"`. S'il est refusé, lis la raison et propose un autre endroit.
-5. Note les choix : `state.mjs choice pack <métier>` et `state.mjs choice brain_name <nom>`. Le chemin ne se note pas dans l'état.
+5. Note les choix : `state.mjs choice pack <métier>` (plusieurs : `developer,designer,clients`, séparés par des virgules, sans espace) et `state.mjs choice brain_name <nom>`. Le chemin ne se note pas dans l'état.
 6. Dis que l'assistant du cerveau s'appelle « le concierge » par défaut, et que la personne pourra changer son nom et son ton plus tard dans `AGENTS.md`.
 
 **Critère.** `doctor --target` sort avec le code 0, et les deux choix sont dans l'état. Puis `state.mjs set 3 ok`.
@@ -57,14 +57,20 @@ Les étapes 1 à 4 et l'étape 8 font le cerveau : fais-les en priorité, dans l
 
 **Ce que tu fais.**
 1. Annonce ce qui va être écrit : le dossier du cerveau, un fichier `config.json` dans le dossier `.brain-kit` du dossier personnel, puis les copies de skills et un bloc dans le fichier d'instructions du compte de chaque outil d'IA présent.
-2. Construis : `node install/scripts/build-brain.mjs --name "<nom>" --pack <métier>`, avec `--parent "<dossier>"` si l'emplacement n'est pas le dossier personnel. Si le script répond que l'identité git est absente, demande à la personne son nom et son adresse de travail et relance avec `--git-name "<nom>" --git-email "<adresse>"` : l'identité est réglée dans le cerveau seulement.
+2. Construis : `node install/scripts/build-brain.mjs --name "<nom>" --pack <métier>` (ou `--pack <métier>,<métier>` pour plusieurs), avec `--parent "<dossier>"` si l'emplacement n'est pas le dossier personnel. Si le script répond que l'identité git est absente, demande à la personne son nom et son adresse de travail et relance avec `--git-name "<nom>" --git-email "<adresse>"` : l'identité est réglée dans le cerveau seulement.
 3. Montre ce que la copie au niveau du compte va toucher : `node install/scripts/sync-skills.mjs --dry-run`. Si un fichier d'instructions existe déjà, dis qu'il sera sauvegardé dans `.brain-kit/backups` et que seul un bloc délimité lui sera ajouté.
 4. Avec l'accord de la personne : `node install/scripts/sync-skills.mjs`. Si elle refuse de toucher à son compte : `node install/scripts/sync-skills.mjs --project-only`, et note-le.
 5. Déménage l'état dans le cerveau : `node install/scripts/state.mjs move`.
 6. Vérifie : `node install/scripts/verify.mjs`.
 7. Ouvre `AGENTS.md` du cerveau et cite une de ses règles à la personne, mot pour mot, pour lui montrer d'où viendront les réponses.
+8. Propose la sauvegarde, facultative. Explique-la en trois phrases : le cerveau reste sur le poste, hors du drive ; chaque jour à 17h, une copie complète (un seul fichier, tout l'historique) part dans un dossier du drive, et les 7 dernières sont gardées ; si le poste était éteint à 17h, elle se fait dès qu'il se rallume. Les notes en attente sont validées d'abord par un commit local, sans compte GitHub.
+   - Montre ce qui serait fait : `node "<cerveau>/system/scripts/backup.mjs" schedule --dry-run`. Le dossier proposé est dans OneDrive s'il existe ; sinon, demande à la personne où elle veut ses sauvegardes, hors du cerveau.
+   - Avec son accord : `node "<cerveau>/system/scripts/backup.mjs" schedule`, avec `--to "<dossier>"` si elle en a choisi un autre. Puis une première sauvegarde tout de suite : `node "<cerveau>/system/scripts/backup.mjs" run`, et montre le fichier écrit.
+   - Sous Windows, une tâche planifiée `brain-kit-sauvegarde` est créée dans le compte de la personne, sans droits d'administrateur et sans fenêtre. Sous macOS et Linux, il n'y a pas encore de tâche automatique : dis-le, la sauvegarde se lance à la main ou par le skill `backup`.
+   - Dis comment l'arrêter (`backup.mjs unschedule`, ou demander au concierge) et comment restaurer (voir le README, partie « Sauvegarde »).
+   - Note `state.mjs choice backup accepted` ou `choice backup refused`. Un refus ne bloque rien.
 
-**Critère.** `verify` sort avec le code 0 et tu as cité une règle lue dans le fichier. Puis `state.mjs set 4 ok`.
+**Critère.** `verify` sort avec le code 0, tu as cité une règle lue dans le fichier, et le choix `backup` est noté ; s'il est accepté, une première sauvegarde est écrite. Puis `state.mjs set 4 ok`.
 
 **Si ça bloque.** Si `sync-skills` signale un skill « non écrasé », explique qu'un skill du même nom existait déjà dans le compte et qu'il a été laissé tel quel. Ce n'est pas un blocage.
 
@@ -101,10 +107,11 @@ Les étapes 1 à 4 et l'étape 8 font le cerveau : fais-les en priorité, dans l
 
 **Ce que tu fais.**
 1. Cherche un fichier `company.md` à la racine du kit, puis dans le dossier qui contient le kit. S'il existe, lis-le : il décrit les connecteurs, la documentation interne et les outils de l'entreprise. Suis-le en priorité.
-2. Propose les connecteurs du métier, seulement ceux que la personne utilise :
+2. Propose les connecteurs des métiers choisis, seulement ceux que la personne utilise. Avec plusieurs métiers, propose l'ensemble, sans doublon :
    - développeur : GitHub, et Jira si l'équipe s'en sert ;
    - produit : Jira ;
-   - designer : Figma. Un développeur front peut aussi vouloir Figma.
+   - designer : Figma. Un développeur front peut aussi vouloir Figma ;
+   - volet clients : aucun connecteur imposé. Si `company.md` décrit l'outil de suivi client de l'entreprise, propose-le. Ne branche jamais de messagerie : le kit ne lit pas les messageries.
 3. Pour chaque connecteur choisi, suis la partie « Connecteurs » de la fiche de l'outil : le connecteur de l'application quand il existe, un fichier `.mcp.json` sinon. Jamais de jeton écrit en clair dans un fichier.
 4. Pour chaque connecteur branché, fais un appel en lecture simple (lister, lire un élément) et montre le résultat. Rappelle la règle : lecture libre, écriture seulement après confirmation.
 5. Remplis `system/sources.md` du cerveau avec la personne : la documentation de l'équipe, les outils branchés, les dépôts de code. Aucun secret.
@@ -119,7 +126,7 @@ Les étapes 1 à 4 et l'étape 8 font le cerveau : fais-les en priorité, dans l
 **But.** Le cerveau sait qui est la personne.
 
 **Ce que tu fais.**
-1. Rappelle les données interdites : aucune donnée nominative de patient ou de client, aucun secret, rien de privé sur les collègues.
+1. Rappelle les données interdites : aucune donnée de patient, aucun secret, rien de privé sur les collègues ni sur les clients.
 2. Mène l'entretien de `install/interview.md`, une question à la fois.
 3. Écris `me/who-i-am.md` dans le cerveau, puis `me/goals.md` et `me/how-i-work.md` si la personne a répondu à leurs questions. Retire les lignes d'aide en italique des sections remplies.
 4. Montre le résultat et demande à la personne de le relire. Corrige ce qu'elle veut.

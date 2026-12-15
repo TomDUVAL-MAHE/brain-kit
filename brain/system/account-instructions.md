@@ -18,4 +18,4 @@ Mon second cerveau est le dossier `__BRAIN_PATH__`. Ce sont mes notes de travail
 
 - Pour une question sur moi, mon travail, un projet ou une personne, lis d'abord `AGENTS.md` dans ce dossier, puis suis ses règles pour trouver la bonne note.
 - Quand tu apprends quelque chose d'utile sur mon travail, propose de le ranger dans ce dossier.
-- N'y écris jamais de secret, ni de donnée nominative de patient ou de client.
+- N'y écris jamais de secret, ni de donnée de patient, ni rien de privé sur un collègue ou un client.

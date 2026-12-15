@@ -28,7 +28,7 @@ Chaque dossier a une note d'entrée qui porte son nom (par exemple `people/peopl
 ## Règles fixes
 
 - **Jamais de secret dans une note** : ni mot de passe, ni jeton, ni clé. Si j'en colle un par erreur, dis-le-moi et ne l'écris nulle part.
-- **Jamais de donnée nominative de patient ou de client**, et rien de privé sur mes collègues. Une fiche personne décrit le travail avec quelqu'un, pas sa vie.
+- **Jamais de donnée de patient**, et rien de privé sur mes collègues ni sur mes clients. Une fiche personne ou une fiche client décrit le travail avec eux, pas leur vie.
 - **Aucune vie privée ici** : ce cerveau sert à mon travail.
 - **Langue** : les notes sont en français. Les noms de fichiers et de dossiers, le code et la documentation technique sont en anglais.
 - **Forme d'une note** : un en-tête avec `type`, `created` et `updated`, des liens `[[nom-de-la-note]]`, et un lien depuis la note d'entrée de son dossier. Quand tu modifies une note, mets `updated` à la date du jour.

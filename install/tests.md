@@ -4,7 +4,7 @@ Tu les fais passer à l'étape 10. Chaque test a un geste, fait par la personne,
 
 Les tests se font dans une session ouverte sur le dossier du cerveau, pas dans le kit. « Session neuve » veut dire : une nouvelle conversation, pour prouver que la réponse vient des notes et pas de la mémoire de la conversation.
 
-Avant de commencer, rappelle : aucune donnée nominative de patient ou de client dans ce qu'on écrit, et pour le test 5, un ticket, une demande de fusion ou une maquette qui n'en contient pas.
+Avant de commencer, rappelle : aucune donnée de patient, aucun secret et rien de privé sur un collègue ou un client dans ce qu'on écrit, et pour le test 5, un ticket, une demande de fusion ou une maquette qui n'en contient pas.
 
 | # | Geste | Critère (oui ou non) | Ce que ça prouve |
 |---|---|---|---|

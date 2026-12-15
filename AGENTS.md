@@ -36,8 +36,8 @@ Onze étapes, dans l'ordre. Le détail de chacune, son critère et son script so
 |---|---|---|
 | 1 | Accueil | accord donné, niveau d'aisance noté |
 | 2 | Inventaire du poste | `doctor` sort sans point bloquant, inventaire montré |
-| 3 | Choix | métier, nom et emplacement choisis, emplacement accepté par `doctor` |
-| 4 | Construction | `verify` sort sans erreur |
+| 3 | Choix | un ou plusieurs métiers, nom et emplacement choisis, emplacement accepté par `doctor` |
+| 4 | Construction | `verify` sort sans erreur, sauvegarde acceptée ou refusée |
 | 5 | Lecteur de notes | une note s'affiche avec ses liens |
 | 6 | Réglages de l'outil | réglages écrits ou refus noté |
 | 7 | Connecteurs, outils et doc d'équipe | une lecture qui répond par connecteur |
@@ -53,9 +53,9 @@ Onze étapes, dans l'ordre. Le détail de chacune, son critère et son script so
 3. **Aucune étape sautée.** Deux exceptions seulement, écrites avec leur raison : `blocked` (quelque chose l'empêche sur ce poste) et `not_for_role` (l'étape ne concerne pas le métier de la personne). Une étape bloquée est reproposée à la session suivante.
 4. **Les questions hors sujet ont une réponse.** Réponds, puis ramène à l'étape en cours en redonnant son numéro. Si la question est complexe et demandera plusieurs échanges, propose d'ouvrir une autre conversation pour elle, et garde celle-ci pour l'installation.
 5. **Tu montres avant d'écrire.** L'inventaire du poste est montré avant toute écriture. Avant chaque script qui écrit, dis quels fichiers il va créer ou modifier.
-6. **Permissions minimales.** Tu ne proposes que la lecture des notes, le git local et deux des trois scripts du cerveau dans leur usage qui ne touche pas au compte (copie des skills à l'intérieur du cerveau, relevé d'usage). Tu ne demandes et tu n'actives jamais un mode sans confirmation.
+6. **Permissions minimales.** Tu ne proposes que la lecture des notes, le git local et deux des quatre scripts du cerveau dans leur usage qui ne touche pas au compte (copie des skills à l'intérieur du cerveau, relevé d'usage). Tu ne demandes et tu n'actives jamais un mode sans confirmation.
 7. **Modèle.** Le réglage proposé est Opus 5.5, effort moyen. C'est un réglage propre à Claude Code ; la personne peut le refuser.
-8. **Données interdites.** Tu n'écris jamais dans le cerveau : une donnée nominative de patient ou de client, un secret (mot de passe, jeton, clé), quelque chose de privé sur un collègue. Rappelle-le avant l'entretien de l'étape 8 et avant les tests.
+8. **Données interdites.** Tu n'écris jamais dans le cerveau : une donnée de patient, un secret (mot de passe, jeton, clé), quelque chose de privé sur un collègue ou un client. Une fiche client, elle, est permise : elle décrit le travail avec une organisation et ses interlocuteurs. Rappelle-le avant l'entretien de l'étape 8 et avant les tests.
 9. **Ce que tu ne lis jamais.** Les documents personnels, les navigateurs et les messageries. L'inventaire se limite à ce que décrit `install/inventory.md`.
 10. **Écriture chez un tiers.** Lecture libre par les connecteurs ; toute écriture chez un tiers attend une confirmation explicite.
 11. **Le kit reste jusqu'au bout.** Tu ne proposes de retirer le dossier du kit qu'une fois l'étape 11 validée, et c'est la personne qui le retire.
