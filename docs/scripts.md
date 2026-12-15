@@ -15,11 +15,13 @@ Reports the system, the shell, the versions of Node, git, the AI tools and `gh`,
 ## `install/scripts/build-brain.mjs`
 
 ```
-node install/scripts/build-brain.mjs --name <name> --pack <developer|designer|product>
+node install/scripts/build-brain.mjs --name <name> --pack <role>[,<role>...]
     [--parent <folder>] [--git-name <name>] [--git-email <email>] [--replace-config] [--date YYYY-MM-DD] [--json]
 ```
 
-Creates `<parent>/<name>` (the home folder by default) from `brain/`, the role pack and the Copilot instruction file, replaces the build tokens, writes `system/brain.json`, generates the skill copies, initialises git and makes the first commit, then writes `~/.brain-kit/config.json` and records the brain folder, every brain file outside `.git` and the config in the manifest (see `uninstall.mjs`). It refuses a non-empty destination, a synced folder, a destination inside the kit or inside a git repository, an invalid name, and a machine where another brain is already declared (unless `--replace-config`). When no global git identity exists it needs `--git-name` and `--git-email` and sets them in the brain repository only. A failed build removes what it wrote. `--as-example` builds without git and without the machine config; it exists only to rebuild `example/`.
+Roles are the folders of `packs/`: `developer`, `designer`, `product`, and `clients` (the client relationship part). Several roles combine, comma separated: their files are added side by side (no two packs may ship the same file) and `system/pack.md` is generated with one section per role; `system/brain.json` then also holds `packs`. One role builds exactly as before.
+
+Creates `<parent>/<name>` (the home folder by default) from `brain/`, the role packs and the Copilot instruction file, replaces the build tokens, writes `system/brain.json`, generates the skill copies, initialises git and makes the first commit, then writes `~/.brain-kit/config.json` and records the brain folder, every brain file outside `.git` and the config in the manifest (see `uninstall.mjs`). It refuses a non-empty destination, a synced folder, a destination inside the kit or inside a git repository, an invalid name, and a machine where another brain is already declared (unless `--replace-config`). When no global git identity exists it needs `--git-name` and `--git-email` and sets them in the brain repository only. A failed build removes what it wrote. `--as-example` builds without git and without the machine config; it exists only to rebuild `example/`.
 
 ## `install/scripts/sync-skills.mjs`
 
@@ -86,6 +88,23 @@ Optional Claude Code `PreToolUse` hook, wired by `apply-settings --guard`. It li
   To place a target it follows `cd` and `pushd` (and `chdir`, `Set-Location`, `sl`, `Push-Location` in a Windows line) and `git -C`, expands `~`, `$HOME`, `$NAME`, `${NAME}`, `$env:NAME`, `${env:NAME}` and `%NAME%` (HOME falls back to USERPROFILE, then to the system home folder; a Windows line ignores the case of the name), cuts a glob back to its folder, and on Windows reads a Git Bash path `/c/...` as `C:\...`. A target it cannot resolve (an unknown variable, a command substitution) counts as the brain when the command runs inside the brain. A `PowerShell` tool call, and the line given to `cmd /c` or `powershell -Command`, is read as a Windows line: a backslash is a path separator, never an escape. In a Windows line, `$_` and `$PSItem` are left unresolved. It does not see what a script file, an alias or a function of the person deletes, nor `find -exec rm`. Inside `ForEach-Object { Remove-Item -Recurse $_ }` it does not follow the items of the pipeline into `$_`: that delete counts only when the command runs inside the brain.
 
 When it lets an action through it prints nothing and never answers `allow`, so the usual permissions still apply; on a malformed input or its own error it exits 0 silently.
+
+## `brain/system/scripts/backup.mjs`
+
+Standalone, it stays in the brain.
+
+```
+node system/scripts/backup.mjs run [--to <folder>] [--keep 7] [--json]
+node system/scripts/backup.mjs schedule [--to <folder>] [--time 17:00] [--dry-run] [--json]
+node system/scripts/backup.mjs unschedule | status [--json]
+node system/scripts/backup.mjs restore --from <file.bundle> --to <folder> [--json]
+```
+
+`run` commits pending changes first (`Sauvegarde du <date>`; when git has no `user.name` or `user.email`, the identity is passed with `-c` for that commit only, no git config is written), then writes `git bundle create --all` under a temporary name, checks it with `git bundle verify`, renames it to `cerveau-YYYY-MM-DD-HHMM.bundle` and keeps the `--keep` newest. Only files matching that pattern are ever deleted. It refuses a folder inside the brain. The result of the last run is stored in `~/.brain-kit/backup.json`, which also holds the folder, the time and the task name.
+
+`schedule` defaults to `<OneDriveCommercial or OneDrive>/brain-kit-backups/<brain folder name>`. On Windows it registers a task with `schtasks /Create /XML`, as the current user, without elevation: daily trigger, `StartWhenAvailable`, allowed on battery, action `conhost.exe --headless "<node>" "<backup.mjs>" run` so that no window opens. On macOS and Linux it only stores the settings for now. `--dry-run` writes nothing and returns the task XML.
+
+`restore` clones the bundle into an empty or missing folder, removes the `origin` remote the clone points to, and writes `~/.brain-kit/config.json` when it is missing or points to a brain that no longer exists.
 
 ## `brain/system/scripts/usage.mjs`
 

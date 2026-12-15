@@ -14,7 +14,7 @@ Quand la personne veut garder une information sans la ranger tout de suite : un 
 ## Étapes
 
 1. Repère ce qu'il faut garder et d'où ça vient (lien, document, personne, réunion). Si la source manque, demande-la en une question.
-2. Vérifie qu'il n'y a aucun secret (mot de passe, jeton, clé) ni donnée nominative de client. S'il y en a un, dis-le, refuse de l'écrire et propose une version sans.
+2. Vérifie qu'il n'y a aucun secret (mot de passe, jeton, clé) ni donnée de patient, ni rien de privé sur un collègue ou un client. S'il y en a un, dis-le, refuse de l'écrire et propose une version sans.
 3. Si l'information tient en une ou deux phrases, ajoute une entrée en haut de la section « Entrées » de `knowledge/inbox.md`, au format de la note : `- YYYY-MM-DD : le contenu. Source : la source.`
 4. Si elle est longue ou servira souvent, crée `knowledge/<sujet>.md` avec l'en-tête `type: knowledge`, `created` et `updated` à la date du jour, un titre, le contenu et une ligne « Source ». Ajoute un lien wiki vers cette note dans la section « Notes » de `knowledge/knowledge.md`.
 5. Si l'information concerne clairement un projet ou une personne, propose de l'ajouter aussi à sa note, sans le faire sans accord.

@@ -48,10 +48,55 @@ export function listTree(root) {
   return files.sort();
 }
 
-export function expectedFiles(packName) {
-  const pack = readPack(packName);
+// "developer" or "developer,designer,clients": order kept, duplicates dropped.
+export function parsePackList(value) {
+  const names = String(value || '')
+    .split(',')
+    .map((name) => name.trim())
+    .filter(Boolean);
+  return [...new Set(names)];
+}
+
+// Brains built before multi-role support only have "pack".
+export function brainPacks(meta) {
+  if (!meta) return [];
+  if (Array.isArray(meta.packs)) return meta.packs;
+  return typeof meta.pack === 'string' ? [meta.pack] : [];
+}
+
+export const PACK_HUB = 'system/pack.md';
+
+export function expectedFiles(packNames) {
+  const names = Array.isArray(packNames) ? packNames : [packNames];
   const layer = BRAIN_LAYER_FILES.map((item) => item.to.join('/'));
-  return [...new Set([...listTree(brainSource), ...listTree(pack.filesDir), ...layer, 'system/brain.json'])].sort();
+  const packFiles = names.flatMap((name) => listTree(readPack(name).filesDir));
+  return [...new Set([...listTree(brainSource), ...packFiles, ...layer, 'system/brain.json'])].sort();
+}
+
+// With one pack its own hub is copied as is. With several, one hub lists each pack in its own section,
+// built from the "## ..." sections of every pack hub, one heading level down.
+export function composePackHub(packs) {
+  const lines = [
+    '---',
+    'type: hub',
+    'created: __CREATED__',
+    'updated: __CREATED__',
+    '---',
+    '',
+    `# Paquets des métiers : ${packs.map((pack) => pack.label).join(', ')}`,
+    '',
+    "Ce que tes métiers ajoutent au socle, un métier par partie. Tu crées tes propres skills avec le skill `new-skill`, au fil de tes besoins.",
+  ];
+  for (const pack of packs) {
+    const text = fs.readFileSync(path.join(pack.filesDir, ...PACK_HUB.split('/')), 'utf8');
+    const body = text.replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n/, '');
+    const start = body.search(/^## /m);
+    const end = body.search(/^Retour :/m);
+    const sections = body.slice(start, end === -1 ? undefined : end).trim().replace(/^## /gm, '### ');
+    lines.push('', `## ${pack.label}`, '', sections);
+  }
+  lines.push('', 'Retour : [[system]]', '');
+  return lines.join('\n');
 }
 
 export function configPath(home = homeDir()) {

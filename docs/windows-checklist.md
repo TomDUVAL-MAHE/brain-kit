@@ -89,7 +89,7 @@ echo $LASTEXITCODE
 Expected:
 
 - `build-brain` prints `Cerveau créé : <sandbox>\Mon cerveau`, the pack, a file count and a short commit id.
-- `sync-skills` lists the fourteen skills, three target folders with `copiés : 14` or `inchangés : 14`, and `CLAUDE.md : créé`.
+- `sync-skills` lists the fifteen skills, three target folders with `copiés : 15` or `inchangés : 15`, and `CLAUDE.md : créé`.
 - `verify` ends with `Résultat : le cerveau est conforme.` and the exit code is `0`.
 
 Look at what was written:
@@ -133,10 +133,43 @@ What to watch for and note:
 | 10 | The tests of `install/tests.md` | which tests fail |
 | 11 | `system\install-report.md` exists; "qui suis-je ?" answers in a new session opened on the brain | |
 
+## 6. Daily backup, by hand on a real machine
+
+CI creates and deletes the task, but cannot check that it runs at the right time, without a window, on a machine without administrator rights. Do this on a real Windows machine, logged in as a normal user, with OneDrive set up.
+
+1. Build a brain (part 4 or part 5), then from the brain folder:
+
+   ```powershell
+   node system/scripts/backup.mjs schedule --dry-run
+   node system/scripts/backup.mjs schedule
+   schtasks /Query /TN brain-kit-sauvegarde /V /FO LIST
+   ```
+
+   Expected: the dry run proposes `<OneDrive>\brain-kit-backups\<brain name>` and writes nothing; `schedule` prints `Tâche planifiée créée`, with no UAC prompt; the query shows the task, next run today or tomorrow at 17:00, run as the current user.
+2. Run the task now and watch the screen:
+
+   ```powershell
+   schtasks /Run /TN brain-kit-sauvegarde
+   node system/scripts/backup.mjs status
+   ```
+
+   Expected: **no console window appears, not even for a moment**. A few seconds later `status` shows a successful last backup and one `cerveau-<date>-<time>.bundle` file. If a window flashes, note the Windows version (`winver`): `conhost.exe --headless` is the part to check.
+3. No git identity: run `git config --global --get user.name`. If it prints nothing, edit a note, run `schtasks /Run /TN brain-kit-sauvegarde` again and check that `status` is still successful and `git log -1` shows `Sauvegarde du <date>`.
+4. Catch up: in the Task Scheduler, open the task and check that "Run task as soon as possible after a scheduled start is missed" is ticked and "Start the task only if the computer is on AC power" is not. To try it for real, shut the machine down before 17:00 and start it after: a new bundle appears within a few minutes of logging in.
+5. Restore into a new folder and check the history:
+
+   ```powershell
+   node system/scripts/backup.mjs restore --from "<the newest .bundle>" --to "$env:USERPROFILE\cerveau-restaure"
+   git -C "$env:USERPROFILE\cerveau-restaure" log --oneline
+   ```
+
+6. Clean up: `node system/scripts/backup.mjs unschedule`, then check `schtasks /Query /TN brain-kit-sauvegarde` fails, and delete `cerveau-restaure`. If `restore` pointed `.brain-kit\config.json` at the restored folder, put it back with `node install/scripts/build-brain.mjs` or by editing `brain_path`.
+
 ## What to send back
 
 - The failing test blocks from part 2, if any.
 - The exit codes of parts 3 and 4.
+- For part 6: whether a window appeared, the Windows version, and the `status` output.
 - The exact message of any script that failed, with the command that was run.
 
 The `doctor` report holds machine paths and the git identity: share it privately, never in a public issue.
