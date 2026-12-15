@@ -25,7 +25,7 @@ test('no text file uses an em dash, except the license', () => {
   assert.deepEqual(offenders, []);
 });
 
-test('the brain template ships the fourteen common skills in the open format', () => {
+test('the brain template ships the fifteen common skills in the open format', () => {
   const skillsDir = path.join(brainSource, 'system', 'skills');
   assert.deepEqual(fs.readdirSync(skillsDir).sort(), EXPECTED_SKILLS);
   assert.deepEqual(skillProblems(skillsDir), []);
