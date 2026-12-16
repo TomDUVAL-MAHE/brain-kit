@@ -301,9 +301,8 @@ test('apply refuses a person who is not allowed, then applies once an allowed pe
     assert.equal(doc.data.referent, REFERENT);
     assert.match(doc.body, /et les exporte/);
 
-    const history = fs.readdirSync(path.join(share, '_history', 'apps', 'crm'));
-    assert.equal(history.length, 1);
-    assert.equal(fs.readFileSync(path.join(share, '_history', 'apps', 'crm', history[0]), 'utf8'), CRM);
+    assert.deepEqual(fs.readdirSync(path.join(share, '_history', 'apps')), [`crm--${doc.data.modifie_le}.md`]);
+    assert.equal(fs.readFileSync(path.join(share, '_history', 'apps', `crm--${doc.data.modifie_le}.md`), 'utf8'), CRM);
     const changelog = fs.readFileSync(path.join(share, 'CHANGELOG.md'), 'utf8').split('\n');
     const marker = changelog.findIndex((line) => line.includes('nouvelles entrées'));
     assert.match(changelog[marker + 1], /`apps\/crm\.md`, Export : proposé par Zoé Exemple, appliqué par Zoé Exemple, validé par Léa Exemple, version 4\./);
@@ -347,6 +346,14 @@ test('an allowed person applies directly; only an admin creates a document or ch
     const rights = write('rights.md', `---\nautorises: [${ADMIN}, ${MEMBER}]\n---\n\n# Le CRM\n\nPrécisé.\n`);
     assert.equal(socle(['apply', '--proposal', third, '--content', rights]).status, 0);
     assert.deepEqual(readHeader(fs.readFileSync(path.join(share, 'apps', 'crm.md'), 'utf8')).data.autorises, [ADMIN, MEMBER]);
+    // Two versions of the same day: the second one gets the time, the first one stays as it was.
+    const day = readHeader(fs.readFileSync(path.join(share, 'apps', 'crm.md'), 'utf8')).data.modifie_le;
+    const history = fs.readdirSync(path.join(share, '_history', 'apps'));
+    const later = history.filter((name) => name !== `crm--${day}.md`);
+    assert.equal(history.length, 2);
+    assert.match(later[0], new RegExp(`^crm--${day}-\\d{6}\\.md$`));
+    assert.equal(fs.readFileSync(path.join(share, '_history', 'apps', `crm--${day}.md`), 'utf8'), CRM);
+    assert.equal(readHeader(fs.readFileSync(path.join(share, '_history', 'apps', later[0]), 'utf8')).data.version, '4');
 
     const fourth = path.basename(socle(['propose', '--doc', 'apps/vide.md', '--subject', 'Vide', '--body', body]).json.file);
     const incomplete = write('vide.md', '---\ntitre: Vide\n---\n\n# Vide\n');

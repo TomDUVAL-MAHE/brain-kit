@@ -39,7 +39,7 @@ Seulement pour une personne autorisée sur le document visé (`autorises` ou `re
 ## Ce qu'il écrit
 
 - Une proposition dans `_proposals/` du socle, ou sur le poste en attente.
-- Pour une personne autorisée : le document, son ancienne version dans `_history/`, une ligne du `CHANGELOG.md`.
+- Pour une personne autorisée : le document, son ancienne version dans `_history/<dossier>/<nom>--AAAA-MM-JJ.md` (avec l'heure si le document a déjà changé ce jour-là), une ligne du `CHANGELOG.md`.
 
 ## Vérifier
 
