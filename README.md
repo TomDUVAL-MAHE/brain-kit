@@ -22,7 +22,9 @@ Dans une entreprise, le kit demande une licence commerciale : voir [Licence](#li
 
 ### Windows, pas à pas
 
-La marche à suivre complète, testée sur un poste Windows sans droits d'administrateur. Chaque commande se colle dans Windows PowerShell, puis se valide avec Entrée.
+**Tu ne codes pas (design, produit) ?** Tu n'as pas besoin de PowerShell. Installe l'application Claude (https://code.claude.com/docs/en/desktop), télécharge le kit comme dit dans « Le kit » plus bas, ouvre son dossier dans l'onglet Code de l'application, puis passe à [Lancer l'installation](#lancer-linstallation). L'agent lance les commandes lui-même et t'aide à installer Node et git s'ils manquent.
+
+La marche à suivre complète en ligne de commande, testée sur un poste Windows sans droits d'administrateur. Chaque commande se colle dans Windows PowerShell, puis se valide avec Entrée.
 
 #### 1. Claude Code en ligne de commande
 
@@ -121,26 +123,28 @@ L'installation est une conversation guidée en treize étapes, que tu peux arrê
 
 > **Toi** : Installe mon second cerveau.
 >
-> **Agent** : Étape 1 sur 13, l'accueil. On va passer par treize étapes, de l'inventaire de ton poste jusqu'aux tests. À l'étape 2, je lis seulement ce que décrit `install/inventory.md`, jamais tes documents ni tes messageries. Tu es à l'aise avec le terminal et git, ou tu préfères que je lance les commandes et que je t'explique ?
+> **Agent** : Étape 1 sur 13, l'accueil. On va passer par treize étapes, de l'inventaire de ton poste jusqu'aux tests. À l'étape 2, je lis seulement ce que décrit `install/inventory.md`, jamais tes documents ni tes messageries. Tu fais quoi comme métier : développement, design, produit ?
 >
-> **Toi** : Lance-les et explique-moi. On peut commencer.
+> **Toi** : Produit. On peut commencer.
 >
-> **Agent** : Étape 2 sur 13, l'inventaire du poste. Je lance `doctor`, qui lit ton poste sans rien écrire. […] Le poste est prêt : Node, git et Claude Code sont là. Étape 3 sur 13 : ton métier, c'est développeur, designer ou produit ?
+> **Agent** : Alors je lance les commandes moi-même et je te dis ce qu'elles donnent, en mots simples.
 >
-> **Toi** : Produit. Mais je dois filer, on reprend demain ?
+> **Agent** : Étape 2 sur 13, l'inventaire du poste. Je lance `doctor`, qui lit ton poste sans rien écrire. […] Le poste est prêt : Node, git et Claude Code sont là. Étape 3 sur 13 : tu m'as dit produit, je garde ce métier ?
+>
+> **Toi** : Oui. Mais je dois filer, on reprend demain ?
 >
 > **Agent** : Pas de souci, ton choix est noté. Demain, rouvre le dossier du kit et dis « reprends l'installation » : on repartira de l'étape 3, au nom du cerveau.
 
 Les treize étapes :
 
-1. **Accueil** : l'agent annonce les étapes et te demande si tu lances les commandes toi-même ou s'il les lance en t'expliquant.
+1. **Accueil** : l'agent annonce les étapes et te demande ton métier. Si tu codes, il te demande si tu lances les commandes toi-même ou s'il les lance en t'expliquant ; sinon, il les lance lui-même.
 2. **Inventaire du poste** : il lit ton poste sans rien écrire, et t'aide à installer ce qui manque.
 3. **Choix** : ton métier, le nom du cerveau, son emplacement.
 4. **Construction** : le cerveau est créé, et l'agent te propose la [sauvegarde](#sauvegarde).
 5. **Lecteur de notes** : tu ouvres ton cerveau dans un lecteur de notes, Obsidian ou un autre.
 6. **Réglages de l'outil** : les réglages proposés pour ton assistant, et un [garde-fou facultatif](#ce-que-le-kit-écrit).
 7. **Connecteurs** : ton assistant se branche en lecture sur tes outils de travail.
-8. **Socle d'entreprise, lecture** : la copie du [socle](#socle-dentreprise) de ton entreprise arrive dans ton cerveau.
+8. **Socle d'entreprise, lecture** : la copie du [socle](#socle-dentreprise) de ton entreprise arrive dans ton cerveau. Facultatif tant que ton entreprise n'a pas de socle.
 9. **Socle d'entreprise, remontée** : tu apprends à faire remonter un changement au socle.
 10. **Entretien « qui je suis »** : ton assistant apprend qui tu es, et tu relis ce qu'il a écrit.
 11. **Suivi d'usage** : un premier relevé de [ton usage](#ton-usage-reste-sur-ton-poste).
@@ -179,6 +183,8 @@ Si ton entreprise a une base commune (son fonctionnement, ses applis, ses design
 - **Droits.** Chaque document dit qui peut le modifier (`autorises`). C'est l'assistant de chacun qui fait respecter ces droits : il n'applique une proposition que pour une personne autorisée, ou une fois qu'une personne autorisée l'a validée. L'ancienne version est gardée dans `_history/`, et `CHANGELOG.md` dit qui a changé quoi.
 
 Le chemin du socle n'est jamais écrit dans le kit : l'agent te le demande à l'installation, ou le lit dans le fichier `company.md` de ton entreprise.
+
+Pas encore de socle dans ton entreprise ? L'installation passe ces deux étapes et va jusqu'au bout. Le jour où il existe, ouvre une session sur ton cerveau et dis « branche mon cerveau au socle ».
 
 Le partage réseau n'a pas d'historique propre : `_history/` et le journal en tiennent lieu. Une autre voie, non prévue par le kit pour l'instant, serait un dépôt git sur le partage, sans compte GitHub.
 

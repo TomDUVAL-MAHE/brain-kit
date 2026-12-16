@@ -112,7 +112,8 @@ test('the thirteen steps can be played end to end with the commands steps.md giv
     state('set', '9', 'ok');
 
     const profile = path.join(brain, 'me', 'who-i-am.md');
-    fs.writeFileSync(profile, fs.readFileSync(profile, 'utf8').replace(/^\*.*\*$/gm, "Une réponse donnée pendant l'entretien."));
+    const answered = fs.readFileSync(profile, 'utf8').replace(/^\*.*\*$/gm, "Une réponse donnée pendant l'entretien.");
+    fs.writeFileSync(profile, answered.replace('## Mon poste\n\n', "## Mon poste\n\nJe m'appelle Alex Exemple. "));
     ok(scripts.verify, ['--require-profile']);
     state('set', '10', 'ok');
 

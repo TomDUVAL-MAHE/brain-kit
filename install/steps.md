@@ -6,7 +6,7 @@ Toutes les commandes se lancent depuis le dossier du kit. Avant la toute premiè
 
 ## Si la séance doit s'arrêter
 
-Les étapes 1 à 4 et l'étape 10 font le cerveau : fais-les en priorité, dans l'ordre. Les étapes 5 à 9 et 11 peuvent être marquées `blocked` avec la raison « à reprendre » et reprises à la session suivante. L'étape 12 peut se faire en deux fois. L'étape 13 ne se fait que quand tout le reste est réglé.
+Les étapes 1 à 4 et l'étape 10 font le cerveau : fais-les en priorité, dans l'ordre. Les étapes 5 à 9 et 11 peuvent être marquées `blocked` avec la raison « à reprendre » et reprises à la session suivante. Les étapes 8 et 9 sont facultatives tant que le socle de l'entreprise n'existe pas (voir l'étape 8). L'étape 12 peut se faire en deux fois. L'étape 13 ne se fait que quand tout le reste est réglé.
 
 ## Étape 1 : Accueil
 
@@ -16,12 +16,13 @@ Les étapes 1 à 4 et l'étape 10 font le cerveau : fais-les en priorité, dans 
 1. Lance `node install/scripts/state.mjs init`.
 2. Présente-toi en deux phrases. Annonce les treize étapes par leur nom.
 3. Dis ce que tu vas lire sur le poste à l'étape 2, et ce que tu ne liras jamais (résume `install/inventory.md`).
-4. Demande : « Tu es à l'aise avec le terminal et git, ou tu préfères que je lance les commandes et que je t'explique ? » Note la réponse : `node install/scripts/state.mjs choice comfort guided` ou `choice comfort autonomous`.
-5. Demande l'accord pour commencer.
+4. Demande ton métier en mots simples : « Tu fais quoi comme métier : développement, design, produit ? » Garde la réponse pour l'étape 3, où tu la feras seulement confirmer.
+5. Pour un métier de designer ou produit, note `node install/scripts/state.mjs choice comfort guided` sans poser la question du terminal : tu lances toi-même chaque commande dans l'application, tu n'en montres que le résultat, et tu ne demandes jamais d'ouvrir PowerShell ou un terminal. Pour un développeur, demande : « Tu es à l'aise avec le terminal et git, ou tu préfères que je lance les commandes et que je t'explique ? » Note la réponse : `choice comfort guided` ou `choice comfort autonomous`.
+6. Demande l'accord pour commencer.
 
-**Mode guidé** : tu lances chaque commande toi-même et tu dis en une phrase ce qu'elle fait. **Mode autonome** : tu donnes la commande, la personne peut la lancer elle-même et te coller le résultat.
+**Mode guidé** : tu lances chaque commande toi-même et tu dis en une phrase ce qu'elle fait, sans jargon. S'il faut installer un logiciel (Node, git), passe par l'installeur de la page officielle, à télécharger et à lancer d'un double-clic, plutôt que par une commande à taper. **Mode autonome** : tu donnes la commande, la personne peut la lancer elle-même et te coller le résultat.
 
-**Critère.** L'état existe, le choix `comfort` est noté, la personne a dit oui. Puis `state.mjs set 1 ok`.
+**Critère.** L'état existe, le métier est connu, le choix `comfort` est noté, la personne a dit oui. Puis `state.mjs set 1 ok`.
 
 ## Étape 2 : Inventaire du poste
 
@@ -42,14 +43,14 @@ Les étapes 1 à 4 et l'étape 10 font le cerveau : fais-les en priorité, dans 
 **But.** Trois décisions : le ou les métiers, le nom du cerveau, son emplacement.
 
 **Ce que tu fais.**
-1. Métier : `developer`, `designer` ou `product`. Explique que le métier ajoute quelques notes et gabarits au socle, rien de plus. Si la personne fait plusieurs métiers, elle peut en garder plusieurs. Demande aussi si elle suit des clients : si oui, ajoute le volet `clients` (une fiche par client, ses demandes, vos échanges, et le skill `client-log`). Un seul métier reste le cas simple : ne propose une combinaison que si la personne la décrit.
+1. Métier : `developer`, `designer` ou `product`. Reprends celui donné à l'étape 1 et fais-le confirmer. Explique que le métier ajoute quelques notes et gabarits au socle, rien de plus. Si la personne fait plusieurs métiers, elle peut en garder plusieurs. Demande aussi si elle suit des clients : si oui, ajoute le volet `clients` (une fiche par client, ses demandes, vos échanges, et le skill `client-log`). Un seul métier reste le cas simple : ne propose une combinaison que si la personne la décrit.
 2. Nom du cerveau : c'est le nom du dossier. Propose `second-brain`. Pas de caractère spécial.
-3. Emplacement : propose le dossier personnel (la ligne « Dossier personnel » de `doctor`). La personne peut choisir un autre dossier, hors de tout dossier synchronisé (OneDrive, iCloud, Dropbox) et hors d'un dépôt de code.
-4. Vérifie l'emplacement : `node install/scripts/doctor.mjs --target "<dossier parent>/<nom>"`. S'il est refusé, lis la raison et propose un autre endroit.
+3. Emplacement : propose le dossier personnel (la ligne « Dossier personnel » de `doctor`), par exemple `C:\Users\<prenom>\<nom du cerveau>` sous Windows, même si le kit a été décompressé sur le Bureau. La personne peut choisir un autre dossier, hors de tout dossier synchronisé (OneDrive, iCloud, Dropbox) et hors d'un dépôt de code. Ne propose jamais le Bureau ni les Documents : OneDrive (Windows) ou iCloud (macOS) les sauvegardent souvent, ou le feront quand l'entreprise l'activera, et le cerveau partirait alors dans le cloud.
+4. Vérifie l'emplacement : `node install/scripts/doctor.mjs --target "<dossier parent>/<nom>"`. S'il est refusé, lis la raison et propose le dossier qu'elle donne. S'il est accepté avec une ligne `[attention]` (Bureau, Documents), dis-la clairement : « ton dossier partirait dans OneDrive », et propose le dossier qu'elle donne. Garde l'emplacement choisi seulement si la personne le redemande après cet avertissement, et note-le. Pour avoir le cerveau sous la main, elle peut épingler son dossier dans l'accès rapide de l'Explorateur (Windows) ou la barre latérale du Finder (macOS).
 5. Note les choix : `state.mjs choice pack <métier>` (plusieurs : `developer,designer,clients`, séparés par des virgules, sans espace) et `state.mjs choice brain_name <nom>`. Le chemin ne se note pas dans l'état.
 6. Dis que l'assistant du cerveau s'appelle « le concierge » par défaut, et que la personne pourra changer son nom et son ton plus tard dans `AGENTS.md`.
 
-**Critère.** `doctor --target` sort avec le code 0, et les deux choix sont dans l'état. Puis `state.mjs set 3 ok`.
+**Critère.** `doctor --target` sort avec le code 0, toute ligne `[attention]` sur l'emplacement a été dite à la personne, et les deux choix sont dans l'état. Puis `state.mjs set 3 ok`.
 
 ## Étape 4 : Construction
 
@@ -126,7 +127,7 @@ Les étapes 1 à 4 et l'étape 10 font le cerveau : fais-les en priorité, dans 
 **But.** Le cerveau lit la base commune de l'entreprise (son fonctionnement, ses applis, ses designs, ses clients), dans une copie locale tenue à jour, sans la mêler aux notes de la personne.
 
 **Ce que tu fais.**
-1. Cherche le chemin du socle dans `company.md` (une ligne `Socle : <chemin>`). Sinon, demande à la personne si son entreprise a un socle commun, et où il est. Si elle n'en a pas : `state.mjs set 8 not_for_role --note "pas de socle dans l'entreprise"`, puis passe à l'étape 9, qui sera aussi `not_for_role`.
+1. Cherche le chemin du socle dans `company.md` (une ligne `Socle : <chemin>`). Sinon, demande à la personne si son entreprise a un socle commun, et où il est. L'étape est facultative tant que le socle n'existe pas : s'il n'y en a pas encore, dis-le sans t'y attarder, et dis la phrase qui la reprendra plus tard, depuis une session ouverte sur le cerveau, même une fois le kit retiré : « branche mon cerveau au socle » (le skill `socle` du cerveau fait alors les points 2 à 7 de cette étape et les points 3 à 5 de l'étape 9). Note `state.mjs set 8 not_for_role --note "pas encore de socle : à reprendre en disant « branche mon cerveau au socle »"`, puis passe à l'étape 9, qui sera aussi `not_for_role`. Rien d'autre n'en dépend : ni l'entretien, ni les tests, ni la clôture.
 2. Ce chemin ne s'écrit ni dans le kit, ni dans une note du cerveau : seulement dans le réglage du poste. Note-le : `node "<cerveau>/system/scripts/socle.mjs" config --share "<chemin>"`. Il écrit `.brain-kit/socle.json` dans le dossier personnel.
 3. Si le dossier du socle est vide, c'est que l'entreprise ne l'a pas encore créé. Seule la personne qui en est responsable le crée, après un oui explicite, puisque c'est une écriture sur le partage : montre `node install/scripts/socle-init.mjs --to "<chemin>" --admin "<son nom>" --dry-run`, puis relance sans `--dry-run`.
 4. Explique la copie en deux phrases : elle va dans le dossier `socle/` du cerveau, en lecture seule, ignorée par git et par la sauvegarde ; seuls les fichiers texte sont copiés, les autres (maquettes, images) restent sur le partage et sont listés dans `socle/_hors-copie.md`. Puis récupère-la : `node "<cerveau>/system/scripts/socle.mjs" pull`.
@@ -162,10 +163,10 @@ Les étapes 1 à 4 et l'étape 10 font le cerveau : fais-les en priorité, dans 
 **Ce que tu fais.**
 1. Rappelle les données interdites : aucune donnée de patient, aucun secret, rien de privé sur les collègues ni sur les clients.
 2. Mène l'entretien de `install/interview.md`, une question à la fois.
-3. Écris `me/who-i-am.md` dans le cerveau, puis `me/goals.md` et `me/how-i-work.md` si la personne a répondu à leurs questions. Retire les lignes d'aide en italique des sections remplies.
+3. Écris `me/who-i-am.md` dans le cerveau, en commençant par « Je m'appelle Prénom Nom. », puis `me/goals.md` et `me/how-i-work.md` si la personne a répondu à leurs questions. Retire les lignes d'aide en italique des sections remplies. Crée en même temps une fiche dans `people/` pour chaque personne citée, sans attendre qu'on te le demande, et relie-la depuis « Mon équipe ».
 4. Montre le résultat et demande à la personne de le relire. Corrige ce qu'elle veut.
 
-**Critère.** `node install/scripts/verify.mjs --require-profile` sort avec le code 0 (les cinq sections de `who-i-am.md` sont remplies) et la personne a validé le texte. Puis `state.mjs set 10 ok`.
+**Critère.** `node install/scripts/verify.mjs --require-profile` sort avec le code 0 (les cinq sections de `who-i-am.md` sont remplies, le prénom et le nom y sont, et chaque personne liée a sa fiche) et la personne a validé le texte. Puis `state.mjs set 10 ok`.
 
 ## Étape 11 : Suivi d'usage
 
@@ -185,7 +186,7 @@ Les étapes 1 à 4 et l'étape 10 font le cerveau : fais-les en priorité, dans 
 
 **But.** La personne a vu son cerveau marcher, de ses propres mains.
 
-**Ce que tu fais.** Fais passer les tests de `install/tests.md`, un par un. Pour chacun : la personne fait le geste, tu vérifies le fichier produit, elle confirme, et tu dis en une phrase ce que le test vient de prouver. Les tests se font dans une session ouverte sur le cerveau, pas dans le kit : garde cette session du kit pour noter les résultats.
+**Ce que tu fais.** Fais passer les tests de `install/tests.md`, un par un. Aucun ne dépend du socle : des étapes 8 et 9 reportées ne font sauter aucun test. Pour chacun : la personne fait le geste, tu vérifies le fichier produit, elle confirme, et tu dis en une phrase ce que le test vient de prouver. Les tests se font dans une session ouverte sur le cerveau, pas dans le kit : garde cette session du kit pour noter les résultats.
 
 **Critère.** Chaque test est passé, ou noté comme non fait avec sa raison dans la note de l'étape : `state.mjs set 12 ok --note "tests 1 à 8 passés"`.
 
@@ -194,7 +195,7 @@ Les étapes 1 à 4 et l'étape 10 font le cerveau : fais-les en priorité, dans 
 **But.** L'installation est finie, le compte rendu est dans le cerveau, la personne sait quoi faire demain.
 
 **Ce que tu fais.**
-1. Explique le quotidien, en cinq points : parler au concierge dans une session ouverte sur le cerveau ; ouvrir un cockpit pour un chantier (skill `cockpit`) ; finir la journée avec `end-of-day` ; créer un skill ou un agent (`new-skill`, `new-agent`) ; changer les règles dans `AGENTS.md`.
+1. Explique le quotidien, en cinq points : parler au concierge dans une session ouverte sur le cerveau ; ouvrir un cockpit pour un chantier (skill `cockpit`) ; finir la journée avec `end-of-day` ; créer un skill ou un agent (`new-skill`, `new-agent`) ; changer les règles dans `AGENTS.md`. Si les étapes 8 et 9 attendent le socle, redis la phrase qui les reprendra : « branche mon cerveau au socle ».
 2. Demande à la personne d'ouvrir une nouvelle session dans le dossier du cerveau, hors du kit, et de demander « qui suis-je ? ». La réponse doit venir de `me/who-i-am.md`.
 3. Quand c'est bon : `node install/scripts/state.mjs set 13 ok`.
 4. Écris le compte rendu : `node install/scripts/state.mjs report`. Il crée `system/install-report.md` dans le cerveau.
