@@ -2,8 +2,12 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { spawnSync } from 'node:child_process';
 import { makeSandbox, runJson, runNode, scripts, kitRoot } from './helpers/sandbox.mjs';
 import { hashPath } from '../install/scripts/lib/manifest.mjs';
+import { windowsTaskXml, createWindowsTask, windowsTaskExists } from '../brain/system/scripts/lib/scheduled-task.mjs';
+
+const isWindows = process.platform === 'win32';
 
 const applySettings = path.join(kitRoot, 'install', 'scripts', 'apply-settings.mjs');
 const OWN_RULES = '# My own rules\n\nAlways answer briefly.\n';
@@ -321,6 +325,62 @@ test('uninstall refuses a manifest path outside the places the kit writes, and s
     }
     assert.ok(!fs.existsSync(path.join(sandbox.home, '.claude', 'skills', 'search')), 'the kit copies still go');
   } finally {
+    sandbox.cleanup();
+  }
+});
+
+// What the backup and base scripts of the brain leave in ~/.brain-kit, with a backup already made and a copy of the base.
+function seedBrainScripts(sandbox, brain, { backupTask = 'brain-kit-sauvegarde', socleTask = 'brain-kit-socle' } = {}) {
+  const data = path.join(sandbox.home, '.brain-kit');
+  const backups = path.join(sandbox.root, 'drive', 'brain-kit-backups', 'second-brain');
+  fs.mkdirSync(backups, { recursive: true });
+  fs.writeFileSync(path.join(backups, 'cerveau-2026-11-02-1700.bundle'), 'bundle');
+  fs.mkdirSync(path.join(brain, 'socle'), { recursive: true });
+  fs.writeFileSync(path.join(brain, 'socle', 'README.md'), '# Socle\n');
+  fs.writeFileSync(path.join(data, 'backup.json'), JSON.stringify({ version: 1, dir: backups, task_name: backupTask }));
+  fs.writeFileSync(path.join(data, 'socle.json'), JSON.stringify({ version: 1, share: path.join(sandbox.root, 'share'), task_name: socleTask }));
+  return { data, backups };
+}
+
+test('uninstall removes the settings of the backup and of the base, and keeps the backups and the copy of the base', () => {
+  const sandbox = makeSandbox();
+  try {
+    const brain = install(sandbox);
+    const { data, backups } = seedBrainScripts(sandbox, brain);
+
+    const simulated = ok(scripts.uninstall, sandbox);
+    assert.deepEqual(simulated.kit_data.remove, ['backup.json', 'config.json', 'manifest.json', 'socle.json']);
+    assert.ok(fs.existsSync(path.join(data, 'backup.json')) && fs.existsSync(path.join(data, 'socle.json')), 'a simulation removes nothing');
+    assert.match(runNode(scripts.uninstall, [], { env: sandbox.env }).stdout, /Les sauvegardes déjà faites restent/);
+
+    ok(scripts.uninstall, sandbox, ['--apply']);
+    for (const name of ['backup.json', 'socle.json']) assert.ok(!fs.existsSync(path.join(data, name)), name);
+    assert.deepEqual(fs.readdirSync(backups), ['cerveau-2026-11-02-1700.bundle']);
+    assert.equal(fs.readFileSync(path.join(brain, 'socle', 'README.md'), 'utf8'), '# Socle\n');
+    if (!isWindows) assert.deepEqual(simulated.tasks, []);
+  } finally {
+    sandbox.cleanup();
+  }
+});
+
+test('uninstall removes the Windows tasks of the backup and of the base, named in their settings', { skip: !isWindows || !process.env.CI }, () => {
+  const sandbox = makeSandbox();
+  const names = [`brain-kit-sauvegarde-test-${process.pid}`, `brain-kit-socle-test-${process.pid}`];
+  try {
+    const brain = install(sandbox);
+    seedBrainScripts(sandbox, brain, { backupTask: names[0], socleTask: names[1] });
+    const xml = windowsTaskXml({ description: 'brain-kit test', nodePath: process.execPath, script: scripts.uninstall, workingDir: sandbox.root, daily: '12:00', startDate: '2026-11-02' });
+    for (const name of names) assert.ok(createWindowsTask(name, xml).ok, name);
+
+    const simulated = ok(scripts.uninstall, sandbox);
+    assert.deepEqual(simulated.tasks.map((task) => task.name), names);
+    for (const name of names) assert.ok(windowsTaskExists(name), `a simulation keeps ${name}`);
+
+    const applied = ok(scripts.uninstall, sandbox, ['--apply']);
+    assert.ok(applied.tasks.every((task) => task.removed), JSON.stringify(applied.tasks));
+    for (const name of names) assert.ok(!windowsTaskExists(name), name);
+  } finally {
+    for (const name of names) spawnSync('schtasks.exe', ['/Delete', '/TN', name, '/F'], { encoding: 'utf8' });
     sandbox.cleanup();
   }
 });

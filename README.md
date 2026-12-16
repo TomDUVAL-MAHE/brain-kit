@@ -240,7 +240,7 @@ Le skill `my-usage` relève, à la demande, tes sessions, tes tokens (les unité
    node install/scripts/uninstall.mjs --apply
    ```
 
-Sont retirés : les skills copiés dans ton compte (sauf ceux que tu as modifiés, qui restent en place), le bloc ajouté à tes fichiers d'instructions (tes propres lignes restent, et un fichier que le kit a créé disparaît s'il ne contient rien d'autre), puis ce que le kit a écrit dans `.brain-kit` (le dossier part s'il finit vide ; les fichiers du plugin de télémétrie restent). Rien n'est touché dans le dossier de ton cerveau, réglages compris : tu le gardes, ou tu le supprimes toi-même.
+Sont retirés : les skills copiés dans ton compte (sauf ceux que tu as modifiés, qui restent en place), le bloc ajouté à tes fichiers d'instructions (tes propres lignes restent, et un fichier que le kit a créé disparaît s'il ne contient rien d'autre), sous Windows les tâches planifiées de la sauvegarde et du socle (`brain-kit-sauvegarde`, `brain-kit-socle`), puis ce que le kit a écrit dans `.brain-kit`, réglages de la sauvegarde et du socle compris (le dossier part s'il finit vide ; les fichiers du plugin de télémétrie restent). Les sauvegardes déjà faites restent dans leur dossier, et la copie du socle reste dans ton cerveau. Rien n'est touché dans le dossier de ton cerveau, réglages compris : tu le gardes, ou tu le supprimes toi-même.
 
 ## Pour aller plus loin
 

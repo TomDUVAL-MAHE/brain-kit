@@ -5,9 +5,15 @@ import { parseArgs, UsageError, fail, printJson, printLines } from './lib/cli.mj
 import { homeDir, kitDataDir, isDir, isFile, samePath } from './lib/platform.mjs';
 import { readConfig } from './lib/brain.mjs';
 import { COPY_MARKER, TOOLS, COMPLETE_BLOCK, removeBlocks, hashPath, readManifest } from './lib/manifest.mjs';
+import { windowsTaskExists, deleteWindowsTask } from '../../brain/system/scripts/lib/scheduled-task.mjs';
 
 // Only what the kit writes in ~/.brain-kit. Anything else there (the telemetry plugin's files) is not ours.
-const KIT_DATA = ['backups', 'config.json', 'manifest.json'];
+const KIT_DATA = ['backup.json', 'backups', 'config.json', 'manifest.json', 'socle.json'];
+// The scheduled tasks of the brain scripts, found through their settings file, as their unschedule command does.
+const TASKS = [
+  { settings: 'backup.json', name: 'brain-kit-sauvegarde' },
+  { settings: 'socle.json', name: 'brain-kit-socle' },
+];
 
 const LABELS = {
   remove: 'supprimer',
@@ -97,6 +103,22 @@ function kitPlace(entry, home) {
   return creatableDirs(home).some((dir) => samePath(dir, target));
 }
 
+function readTaskName(file, fallback) {
+  try {
+    return JSON.parse(readText(file)).task_name || fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+// Only a task whose settings file is still there: without it, nothing says the kit created the task.
+function planTasks(dataDir) {
+  if (process.platform !== 'win32') return [];
+  return TASKS.filter((task) => isFile(path.join(dataDir, task.settings)))
+    .map((task) => ({ name: readTaskName(path.join(dataDir, task.settings), task.name), settings: task.settings, removed: false }))
+    .filter((task) => windowsTaskExists(task.name));
+}
+
 function plan(home) {
   const manifest = readManifest(home);
   const entries = manifest ? manifest.entries : [];
@@ -142,6 +164,7 @@ function plan(home) {
       remove: contents.filter((name) => KIT_DATA.includes(name)),
       keep: contents.filter((name) => !KIT_DATA.includes(name)),
     },
+    tasks: planTasks(dataDir),
     brains: [...brains],
     brain_settings: [...brains].map((brain) => path.join(brain, '.claude', 'settings.json')).filter(isFile),
   };
@@ -161,6 +184,10 @@ function humanReport(result) {
   for (const item of result.actions) {
     lines.push(`- ${LABELS[item.action]}${item.reason ? ` (${item.reason})` : ''} : ${item.path}`);
   }
+  for (const task of result.tasks) {
+    const label = task.error ? `la tâche planifiée n'a pas pu être supprimée (${task.error})` : 'supprimer la tâche planifiée';
+    lines.push(`- ${label} : ${task.name}`);
+  }
   const data = result.kit_data;
   if (data.remove.length) lines.push(`- supprimer ce que le kit a écrit dans ${data.path} : ${data.remove.join(', ')}`);
   if (data.keep.length) {
@@ -168,12 +195,13 @@ function humanReport(result) {
   } else if (data.exists) {
     lines.push(`- supprimer le dossier ${data.path}, vide`);
   }
-  if (!result.actions.length && !data.remove.length && !(data.exists && !data.keep.length)) {
+  if (!result.actions.length && !result.tasks.length && !data.remove.length && !(data.exists && !data.keep.length)) {
     lines.push('Rien à retirer : le kit n\'a rien laissé hors du cerveau.');
   }
   for (const brain of result.brains) {
     lines.push('', `Le dossier de ton cerveau reste en place : ${brain}. Tu peux le garder, ou le supprimer toi-même.`);
   }
+  if (data.remove.includes('backup.json')) lines.push('Les sauvegardes déjà faites restent dans leur dossier.');
   for (const file of result.brain_settings) {
     lines.push(`Les réglages du cerveau restent aussi : ${file}. Tu peux les retirer toi-même.`);
   }
@@ -191,7 +219,7 @@ function main() {
   if (options.help) {
     return printLines([
       'Usage : node install/scripts/uninstall.mjs [--apply] [--json]',
-      'Retire ce que le kit a posé hors du cerveau : skills copiés, blocs d\'instructions, fichiers du kit dans .brain-kit.',
+      'Retire ce que le kit a posé hors du cerveau : skills copiés, blocs d\'instructions, fichiers du kit dans .brain-kit, tâches planifiées sous Windows.',
       'Sans --apply, affiche seulement ce qui serait fait. Rien n\'est touché dans le dossier du cerveau, réglages compris.',
     ]);
   }
@@ -199,8 +227,16 @@ function main() {
   const planned = plan(home);
   if (options.apply) {
     for (const item of planned.actions) if (item.run) item.run();
+    // The task names come from the settings files: the tasks go before the files.
+    for (const task of planned.tasks) {
+      const deleted = deleteWindowsTask(task.name);
+      task.removed = deleted.removed;
+      if (!deleted.ok) task.error = deleted.stderr;
+    }
     const data = planned.kit_data;
-    for (const name of data.remove) fs.rmSync(path.join(data.path, name), { recursive: true, force: true });
+    // A task that could not be removed keeps its settings file, so that a second run still finds its name.
+    const kept = new Set(planned.tasks.filter((task) => task.error).map((task) => task.settings));
+    for (const name of data.remove) if (!kept.has(name)) fs.rmSync(path.join(data.path, name), { recursive: true, force: true });
     if (data.exists && fs.readdirSync(data.path).length === 0) fs.rmdirSync(data.path);
   }
   const result = {
