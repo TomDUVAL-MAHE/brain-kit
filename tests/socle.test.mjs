@@ -103,7 +103,7 @@ test('pull mirrors the text files read-only into socle/, which git and verify le
   const { sandbox, brain, share, socle } = setup();
   try {
     fs.writeFileSync(path.join(share, 'designs', 'maquette.fig'), 'binaire');
-    fs.mkdirSync(path.join(share, '_proposals', '_appliquees'), { recursive: true });
+    fs.mkdirSync(path.join(share, '_proposals', '_applied'), { recursive: true });
     fs.writeFileSync(path.join(share, '_proposals', 'x.md'), 'x');
     const first = socle(['pull']);
     assert.equal(first.status, 0, first.stdout);
@@ -308,7 +308,7 @@ test('apply refuses a person who is not allowed, then applies once an allowed pe
     assert.match(changelog[marker + 1], /`apps\/crm\.md`, Export : proposé par Zoé Exemple, appliqué par Zoé Exemple, validé par Léa Exemple, version 4\./);
     assert.match(changelog[marker + 2], /création du socle/);
     assert.deepEqual(proposals(share), []);
-    const done = readHeader(fs.readFileSync(path.join(share, '_proposals', '_appliquees', name), 'utf8')).data;
+    const done = readHeader(fs.readFileSync(path.join(share, '_proposals', '_applied', name), 'utf8')).data;
     assert.equal(done.statut, 'appliquee');
     assert.equal(done.applique_par, MEMBER);
   } finally {
@@ -400,7 +400,7 @@ test('reject files a proposal with its reason, check lists incomplete headers', 
     as(REFERENT);
     assert.equal(socle(['reject', '--proposal', name]).status, 1);
     assert.equal(socle(['reject', '--proposal', name, '--reason', 'pas maintenant']).status, 0);
-    const filed = readHeader(fs.readFileSync(path.join(share, '_proposals', '_refusees', name), 'utf8')).data;
+    const filed = readHeader(fs.readFileSync(path.join(share, '_proposals', '_rejected', name), 'utf8')).data;
     assert.equal(filed.statut, 'refusee');
     assert.equal(filed.raison, 'pas maintenant');
 

@@ -36,7 +36,7 @@ Seule une personne de [AUTORISES.md](AUTORISES.md) peut créer un document, ou c
 1. Garde l'ancienne version dans `_history/<dossier>/<nom>--AAAA-MM-JJ.md`, avec le suffixe `-HHMMSS` si ce fichier existe déjà le même jour : une ancienne version n'est jamais écrasée.
 2. Mets à jour l'en-tête : `modifie_le` (la date du jour), `modifie_par` (la personne qui applique), `version` (plus un).
 3. Ajoute une ligne en haut du journal de [CHANGELOG.md](CHANGELOG.md) : date, document, sujet, qui a proposé, qui a appliqué, qui a validé.
-4. Range la proposition dans `_proposals/_appliquees/`, ou dans `_proposals/_refusees/` avec la raison.
+4. Range la proposition dans `_proposals/_applied/`, ou dans `_proposals/_rejected/` avec la raison.
 
 Le script `socle.mjs` du second cerveau fait ces quatre gestes. Sans lui, fais-les à la main, dans cet ordre.
 
