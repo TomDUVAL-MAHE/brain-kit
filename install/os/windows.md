@@ -1,6 +1,6 @@
 # Fiche Windows
 
-À lire à l'étape 2, et chaque fois qu'un prérequis manque. Tout ce qui est écrit ici vient de la documentation officielle de chaque outil, dont le lien est donné : en cas de doute, ouvre la page et suis-la plutôt que ta mémoire.
+À lire à l'étape 2, et chaque fois qu'un prérequis manque. Tout ce qui est écrit ici vient de la documentation officielle de chaque outil, dont le lien est donné, ou d'un essai sur un poste sans droits d'administrateur quand c'est précisé : en cas de doute, ouvre la page et suis-la plutôt que ta mémoire.
 
 ## Ce qu'il faut savoir
 
@@ -15,8 +15,20 @@
 Page officielle : https://nodejs.org/en/download
 
 1. Vérifie : `node --version`.
-2. S'il manque, la page propose un installeur et une archive autonome (`.zip`). Sans droits d'administrateur, prends l'archive : la personne la décompresse dans son dossier personnel, puis ajoute le dossier décompressé à la variable `Path` de son compte (Paramètres de Windows, « Modifier les variables d'environnement pour votre compte »). Ce réglage ne demande pas de droits d'administrateur.
-3. Ouvre un nouveau terminal et revérifie `node --version`.
+2. S'il manque et que la personne a les droits d'administrateur : l'installeur de la page.
+3. S'il manque et qu'elle ne les a pas : sur la même page, elle choisit Windows, x64, puis **Standalone Binary (.zip)** en version LTS, et laisse le fichier dans Téléchargements. Donne-lui ces lignes telles quelles, à coller dans PowerShell (testées sur un poste sans droits d'administrateur) :
+
+   ```powershell
+   Expand-Archive "$env:USERPROFILE\Downloads\node-v*-win-x64.zip" -DestinationPath "$env:USERPROFILE\nodejs"
+   $nodeDir = (Get-ChildItem "$env:USERPROFILE\nodejs" -Directory)[0].FullName
+   $currentPath = [Environment]::GetEnvironmentVariable('PATH', 'User')
+   [Environment]::SetEnvironmentVariable('PATH', "$currentPath;$nodeDir", 'User')
+   ```
+
+4. Elle ouvre un nouveau PowerShell et revérifie `node --version`.
+5. Si `npm` répond que l'exécution de scripts est désactivée sur ce système, elle tape `npm.cmd` à la place de `npm`.
+
+Le `PATH` modifié n'atteint pas la session déjà ouverte : pour que tu voies Node, la personne quitte Claude Code, rouvre PowerShell, revient dans le dossier du kit et relance `claude`, puis dit « reprends l'installation ».
 
 Si l'entreprise fournit Node par un autre moyen (portail logiciel, gestionnaire de paquets), passe par là.
 
@@ -25,8 +37,15 @@ Si l'entreprise fournit Node par un autre moyen (portail logiciel, gestionnaire 
 Page officielle : https://git-scm.com/install/windows
 
 1. Vérifie : `git --version`.
-2. S'il manque, la page propose l'installeur de Git for Windows, une édition portable (PortableGit, une archive qui se décompresse dans un dossier, sans installation) et la commande `winget install --id Git.Git -e --source winget`.
-3. Si l'installeur demande des droits que la personne n'a pas, prends l'édition portable : décompresse-la dans le dossier personnel et ajoute son dossier `cmd` à la variable `Path` du compte, comme pour Node.
+2. S'il manque, la page propose l'installeur de Git for Windows, une édition portable (PortableGit, une archive qui se décompresse dans un dossier, sans installation) et la commande `winget install --id Git.Git -e --source winget`. Avec les droits d'administrateur, prends l'installeur.
+3. Sans droits d'administrateur, prends l'édition **Portable** 64 bits (`PortableGit-…-64-bit.7z.exe`). La personne la lance et l'extrait dans `%LOCALAPPDATA%\Programs\Git`, c'est-à-dire `C:\Users\<prenom>\AppData\Local\Programs\Git`. Puis donne-lui ces lignes telles quelles (testées sur un poste sans droits d'administrateur) :
+
+   ```powershell
+   $currentPath = [Environment]::GetEnvironmentVariable('PATH', 'User')
+   [Environment]::SetEnvironmentVariable('PATH', "$currentPath;$env:LOCALAPPDATA\Programs\Git\cmd", 'User')
+   ```
+
+4. Elle ouvre un nouveau PowerShell et revérifie `git --version` : un numéro s'affiche, par exemple `git version 2.56.1.windows.2`. Comme pour Node, la session Claude Code en cours ne voit pas le nouveau `PATH` : elle relance `claude` depuis ce nouveau PowerShell.
 
 ## Claude Code
 

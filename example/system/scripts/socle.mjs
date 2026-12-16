@@ -15,8 +15,8 @@ const MIRROR_DIR = 'socle';
 const MIRROR_STATE = '.socle-miroir.json';
 const OUTSIDE_COPY_NOTE = '_hors-copie.md';
 const PROPOSALS = '_proposals';
-const APPLIED = '_appliquees';
-const REJECTED = '_refusees';
+const APPLIED = '_applied';
+const REJECTED = '_rejected';
 const HISTORY = '_history';
 const GLOBAL_RIGHTS = 'AUTORISES.md';
 const CHANGELOG = 'CHANGELOG.md';
@@ -93,8 +93,8 @@ function today(date = new Date()) {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }
 
-function timeStamp(date = new Date()) {
-  return `${today(date)}-${pad(date.getHours())}${pad(date.getMinutes())}${pad(date.getSeconds())}`;
+function timeOfDay(date = new Date()) {
+  return `${pad(date.getHours())}${pad(date.getMinutes())}${pad(date.getSeconds())}`;
 }
 
 export function normalizeName(name) {
@@ -498,6 +498,13 @@ function addChangelogLine(dir, line) {
   fs.writeFileSync(file, updated);
 }
 
+// _history/<folder>/<name>--YYYY-MM-DD.md, with -HHMMSS when the day already has a version of the document.
+function historyPath(dir, doc, date = new Date()) {
+  const parts = doc.replace(/\.md$/, '').split('/');
+  const base = path.join(dir, HISTORY, ...parts.slice(0, -1), `${parts.at(-1)}--${today(date)}`);
+  return isFile(`${base}.md`) ? `${base}-${timeOfDay(date)}.md` : `${base}.md`;
+}
+
 async function apply(options) {
   const dir = await requireShare(options);
   const person = author();
@@ -534,9 +541,7 @@ async function apply(options) {
   if (missing.length) throw new SocleError(`en-tête incomplet, champs à remplir : ${missing.join(', ')}`);
   if (!STATUSES.includes(fields.statut)) throw new SocleError(`statut inconnu : ${fields.statut} (attendu : ${STATUSES.join(', ')})`);
 
-  const historyFile = target.exists
-    ? path.join(dir, HISTORY, ...target.doc.replace(/\.md$/, '').split('/'), `${timeStamp()}.md`)
-    : null;
+  const historyFile = target.exists ? historyPath(dir, target.doc) : null;
   const how = rights.how === 'valide' ? `, validé par ${rights.validator}` : '';
   const changelogLine = `- ${date}, \`${target.doc}\`, ${proposal.sujet || 'sans sujet'} : proposé par ${proposal.auteur || 'inconnu'}, appliqué par ${person}${how}, version ${fields.version}.`;
   const appliedFile = path.join(dir, PROPOSALS, APPLIED, path.basename(file));
@@ -545,7 +550,8 @@ async function apply(options) {
 
   if (historyFile) {
     fs.mkdirSync(path.dirname(historyFile), { recursive: true });
-    fs.copyFileSync(target.file, historyFile);
+    // Never over an older version, even two applications in the same second.
+    fs.copyFileSync(target.file, historyFile, fs.constants.COPYFILE_EXCL);
   }
   fs.mkdirSync(path.dirname(target.file), { recursive: true });
   fs.writeFileSync(target.file, newText);

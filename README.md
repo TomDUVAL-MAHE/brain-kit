@@ -51,47 +51,9 @@ La marche à suivre complète, testée sur un poste Windows sans droits d'admini
 
    Ferme toutes les fenêtres PowerShell, rouvres-en une, et refais `claude --version`.
 
-#### 2. Node 20 ou plus
+Node et Git n'ont pas besoin d'être là avant : l'agent les vérifie à l'étape 2 de l'installation (inventaire du poste) et guide leur installation, même sans droits d'administrateur.
 
-1. Vérifie :
-
-   ```powershell
-   node --version
-   ```
-
-   Si tu vois `v20` ou plus, passe à [Git](#3-git).
-2. S'il manque et que tu as les droits d'administrateur : lance l'installeur de https://nodejs.org/en/download.
-3. S'il manque et que tu n'as pas les droits : sur la même page, choisis Windows, x64, puis **Standalone Binary (.zip)** en version LTS. Laisse le fichier dans Téléchargements et colle :
-
-   ```powershell
-   Expand-Archive "$env:USERPROFILE\Downloads\node-v*-win-x64.zip" -DestinationPath "$env:USERPROFILE\nodejs"
-   $nodeDir = (Get-ChildItem "$env:USERPROFILE\nodejs" -Directory)[0].FullName
-   $currentPath = [Environment]::GetEnvironmentVariable('PATH', 'User')
-   [Environment]::SetEnvironmentVariable('PATH', "$currentPath;$nodeDir", 'User')
-   ```
-
-4. Ouvre un nouveau PowerShell et refais `node --version`.
-
-#### 3. Git
-
-1. Vérifie :
-
-   ```powershell
-   git --version
-   ```
-
-   Si tu vois un numéro, passe à [la suite](#4-le-kit).
-2. S'il manque et que tu as les droits d'administrateur : lance l'installeur de https://git-scm.com/install/windows.
-3. S'il manque et que tu n'as pas les droits : sur la même page, prends l'édition **Portable** 64 bits (`PortableGit-…-64-bit.7z.exe`). Lance-la et extrais-la dans `%LOCALAPPDATA%\Programs\Git`, c'est-à-dire `C:\Users\<toi>\AppData\Local\Programs\Git`. Puis colle :
-
-   ```powershell
-   $currentPath = [Environment]::GetEnvironmentVariable('PATH', 'User')
-   [Environment]::SetEnvironmentVariable('PATH', "$currentPath;$env:LOCALAPPDATA\Programs\Git\cmd", 'User')
-   ```
-
-4. Ouvre un nouveau PowerShell et refais `git --version`. Tu dois voir un numéro, par exemple `git version 2.56.1.windows.2`.
-
-#### 4. Le kit
+#### 2. Le kit
 
 1. Sur la page du dépôt, clique sur **Code**, puis **Download ZIP**.
 2. Décompresse le ZIP dans ton dossier personnel, `C:\Users\<toi>\`. Pas dans OneDrive, pas sur le Bureau. Tu obtiens le dossier `brain-kit-main`.
@@ -106,7 +68,7 @@ La marche à suivre complète, testée sur un poste Windows sans droits d'admini
 
 ### macOS et Linux
 
-1. Télécharge le kit comme sous Windows ([Le kit](#4-le-kit), étape 1), et décompresse-le où tu veux.
+1. Télécharge le kit comme sous Windows ([Le kit](#2-le-kit), étape 1), et décompresse-le où tu veux.
 2. Ouvre le dossier décompressé dans l'application Claude (onglet Code) ou dans Claude Code.
 3. Passe à [Lancer l'installation](#lancer-linstallation).
 
@@ -278,7 +240,7 @@ Le skill `my-usage` relève, à la demande, tes sessions, tes tokens (les unité
    node install/scripts/uninstall.mjs --apply
    ```
 
-Sont retirés : les skills copiés dans ton compte (sauf ceux que tu as modifiés, qui restent en place), le bloc ajouté à tes fichiers d'instructions (tes propres lignes restent, et un fichier que le kit a créé disparaît s'il ne contient rien d'autre), puis ce que le kit a écrit dans `.brain-kit` (le dossier part s'il finit vide ; les fichiers du plugin de télémétrie restent). Rien n'est touché dans le dossier de ton cerveau, réglages compris : tu le gardes, ou tu le supprimes toi-même.
+Sont retirés : les skills copiés dans ton compte (sauf ceux que tu as modifiés, qui restent en place), le bloc ajouté à tes fichiers d'instructions (tes propres lignes restent, et un fichier que le kit a créé disparaît s'il ne contient rien d'autre), sous Windows les tâches planifiées de la sauvegarde et du socle (`brain-kit-sauvegarde`, `brain-kit-socle`), puis ce que le kit a écrit dans `.brain-kit`, réglages de la sauvegarde et du socle compris (le dossier part s'il finit vide ; les fichiers du plugin de télémétrie restent). Les sauvegardes déjà faites restent dans leur dossier, et la copie du socle reste dans ton cerveau. Rien n'est touché dans le dossier de ton cerveau, réglages compris : tu le gardes, ou tu le supprimes toi-même.
 
 ## Pour aller plus loin
 
