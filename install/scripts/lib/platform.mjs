@@ -200,6 +200,38 @@ export function brainNameProblem(name) {
   return null;
 }
 
+const SYNC_LABELS = {
+  onedrive: 'OneDrive',
+  icloud: 'iCloud',
+  dropbox: 'Dropbox',
+  'google-drive': 'Google Drive',
+  'other-sync': 'le cloud',
+};
+
+function homeProposal(target, home) {
+  return `choisis un dossier hors de la synchronisation, par exemple ${path.join(home, path.basename(target))}`;
+}
+
+// The Desktop and Documents are the folders OneDrive (Windows) and iCloud (macOS) back up,
+// often switched on later by the company or the person: the brain would then move to the cloud.
+const OFTEN_SYNCED = ['Desktop', 'Bureau', 'Documents'];
+
+export function destinationWarnings(target, { home = homeDir(), env = process.env } = {}) {
+  if (syncedRootOf(target, home, env)) return [];
+  const folder = OFTEN_SYNCED.map((name) => path.join(home, name)).find((dir) => isInside(target, dir));
+  if (!folder) return [];
+  const oneDrive = syncedRoots(home, env).some((root) => root.kind === 'onedrive');
+  return [
+    {
+      code: 'often_synced',
+      message:
+        `l'emplacement est dans ${path.basename(folder)}, un dossier que ` +
+        (oneDrive ? 'OneDrive, présent sur ce poste,' : 'OneDrive (Windows) ou iCloud (macOS)') +
+        ` peut sauvegarder, maintenant ou plus tard : le cerveau partirait alors dans le cloud ; ${homeProposal(target, home)}`,
+    },
+  ];
+}
+
 export function destinationProblems(target, { home = homeDir(), env = process.env, kitRoot = null } = {}) {
   const problems = [];
   const parent = path.dirname(target);
@@ -218,7 +250,9 @@ export function destinationProblems(target, { home = homeDir(), env = process.en
   if (synced) {
     problems.push({
       code: 'synced_folder',
-      message: `l'emplacement est dans un dossier synchronisé (${synced.kind}) : ${synced.path}`,
+      message:
+        `l'emplacement est dans un dossier synchronisé (${synced.kind}) : ${synced.path}. ` +
+        `Le cerveau partirait dans ${SYNC_LABELS[synced.kind]} ; ${homeProposal(target, home)}`,
     });
   }
   if (kitRoot && isInside(target, kitRoot)) {

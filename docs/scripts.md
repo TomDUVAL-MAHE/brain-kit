@@ -10,7 +10,7 @@ Read-only check of the machine. Runs on its own, outside any AI session.
 node install/scripts/doctor.mjs [--json] [--no-repos] [--target <folder>]
 ```
 
-Reports the system, the shell, the versions of Node, git, the AI tools and `gh`, whether Obsidian and the AI configuration folders exist, synced folders, write access to the home folder, the global git identity, memory, free disk space, and code repositories found in the usual code folders. `--target` checks a destination for the brain. Exit code 0 when nothing blocks, 1 otherwise, 2 on a usage error. It never opens personal documents, browsers or mail, and never reads the content of an AI configuration file. The script writes nothing itself, but it asks each tool for its version (`<tool> --version`), and a tool may create its own working folders in the home folder when it is launched.
+Reports the system, the shell, the versions of Node, git, the AI tools and `gh`, whether Obsidian and the AI configuration folders exist, synced folders, write access to the home folder, the global git identity, memory, free disk space, and code repositories found in the usual code folders. `--target` checks a destination for the brain: a synced folder, the kit folder, a git repository or a non-empty folder is refused; a destination inside the Desktop or Documents of the home folder is accepted with a warning (`target.warnings`, check status `warn`), since OneDrive or iCloud often start syncing those later. Both messages propose `<home>/<name>`. Exit code 0 when nothing blocks, 1 otherwise, 2 on a usage error. It never opens personal documents, browsers or mail, and never reads the content of an AI configuration file. The script writes nothing itself, but it asks each tool for its version (`<tool> --version`), and a tool may create its own working folders in the home folder when it is launched.
 
 ## `install/scripts/build-brain.mjs`
 
@@ -47,7 +47,7 @@ Copies `tool-layers/claude-code/settings.json` to `.claude/settings.json` in the
 node install/scripts/verify.mjs [--brain <folder>] [--skip git,config,copies] [--require-profile] [--json]
 ```
 
-Checks a built brain: expected files, no build token left, no broken internal link, frontmatter on every note, skill format, skill copies identical to their source, a git repository with a commit and `system/telemetry/` ignored, and the machine config pointing at this brain. `--require-profile` also checks that every section of `me/who-i-am.md` is filled in. Exit code 0 when every check passes, 1 otherwise.
+Checks a built brain: expected files, no build token left, no broken internal link, frontmatter on every note, skill format, skill copies identical to their source, a git repository with a commit and `system/telemetry/` ignored, and the machine config pointing at this brain. `--require-profile` also checks that every section of `me/who-i-am.md` is filled in and that the note gives the person's name (a line starting `Je m'appelle`, help lines aside). Exit code 0 when every check passes, 1 otherwise.
 
 ## `install/scripts/uninstall.mjs`
 

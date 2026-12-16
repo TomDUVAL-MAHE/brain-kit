@@ -19,6 +19,8 @@ Avant de commencer, rappelle : aucune donnée de patient, aucun secret et rien d
 
 Les tests 5 et 6 demandent un connecteur. Si l'étape 7 est `blocked` ou `not_for_role`, note-les comme non faits, avec cette raison.
 
+Aucun test ne dépend du socle de l'entreprise : si les étapes 8 et 9 attendent un socle qui n'existe pas encore, tous les tests se font quand même.
+
 ## En option, en dernier
 
 | # | Geste | Critère |

@@ -132,12 +132,60 @@ test('verify --require-profile fails on the empty template and passes once the s
     assert.equal(empty.json.checks.find((check) => check.id === 'profile').details.length, 5);
 
     const file = path.join(brain, 'me', 'who-i-am.md');
-    const filled = fs.readFileSync(file, 'utf8').replace(/^\*.*\*$/gm, 'Une réponse.');
-    fs.writeFileSync(file, filled);
+    const template = fs.readFileSync(file, 'utf8');
+    fs.writeFileSync(file, template.replace(/^\*.*\*$/gm, 'Une réponse.'));
+    const nameless = runJson(scripts.verify, ['--require-profile'], { env: sandbox.env });
+    assert.equal(nameless.status, 1, 'the first name and last name given at the interview must be written');
+    assert.match(nameless.json.checks.find((check) => check.id === 'profile').message, /Je m'appelle/);
+
+    const helpLeft = template.replace(/^\*.*\*$/gm, (line) => `${line}\n\nUne réponse.`);
+    fs.writeFileSync(file, helpLeft);
+    assert.equal(runJson(scripts.verify, ['--require-profile'], { env: sandbox.env }).status, 1, 'the help line is not a name');
+
+    const named = template.replace(/^\*.*\*$/gm, 'Une réponse.').replace('Une réponse.', "Je m’appelle Alex Exemple. Une réponse.");
+    fs.writeFileSync(file, named.replace('## Mon équipe\n\nUne réponse.', '## Mon équipe\n\n- [[sam-exemple]] : développeur.'));
+    const unlinked = runJson(scripts.verify, ['--require-profile'], { env: sandbox.env });
+    assert.equal(unlinked.status, 1, 'a colleague named in the profile needs a note in people/');
+    fs.writeFileSync(path.join(brain, 'people', 'sam-exemple.md'), '---\ntype: person\ncreated: 2026-01-01\nupdated: 2026-01-01\n---\n\n# Sam Exemple\n');
     assert.equal(runJson(scripts.verify, ['--require-profile'], { env: sandbox.env }).status, 0);
   } finally {
     sandbox.cleanup();
   }
+});
+
+test('the interview asks the name and writes a note in people/ for every colleague named, without waiting', () => {
+  const interview = read('install', 'interview.md');
+  assert.match(interview, /Comment tu t'appelles/);
+  assert.match(interview, /Je m'appelle/);
+  assert.match(interview, /une fiche dans `people\/` pour chaque personne citée/);
+  assert.doesNotMatch(interview, /Propose ensuite une fiche/);
+  assert.doesNotMatch(interview, /fiches `people\/` et `projects\/` acceptées/);
+  assert.match(read('brain', 'me', 'who-i-am.md'), /Je m'appelle/);
+  assert.match(read('install', 'steps.md'), /une fiche dans `people\/` pour chaque personne citée/);
+});
+
+test('the welcome step asks the job first and keeps the terminal away from people who do not code', () => {
+  const steps = read('install', 'steps.md');
+  const welcome = steps.slice(steps.indexOf('## Étape 1 :'), steps.indexOf('## Étape 2 :'));
+  const job = welcome.indexOf('ton métier');
+  assert.ok(job !== -1 && job < welcome.indexOf('terminal'), 'the job is asked before the terminal');
+  assert.match(welcome, /designer ou produit[^\n]*choice comfort guided`[^\n]*sans poser la question du terminal/);
+  assert.match(read('AGENTS.md'), /pas d'ouvrir PowerShell ou un terminal en premier/);
+  const windows = read('install', 'os', 'windows.md');
+  assert.match(windows, /n'est pas développeuse[^\n]*application Claude/);
+});
+
+test('the company base steps stay optional while there is none, and resume later with one sentence', () => {
+  const steps = read('install', 'steps.md');
+  const resume = '« branche mon cerveau au socle »';
+  const companyBase = steps.slice(steps.indexOf('## Étape 8 :'), steps.indexOf('## Étape 10 :'));
+  assert.match(companyBase, /facultative tant que le socle n'existe pas/);
+  assert.ok(companyBase.includes(resume));
+  assert.match(steps.slice(steps.indexOf('## Étape 12 :')), /ne dépend du socle/);
+  assert.match(read('install', 'tests.md'), /Aucun test ne dépend du socle/);
+  const skill = read('brain', 'system', 'skills', 'socle', 'SKILL.md');
+  assert.match(skill.split('\n').find((line) => line.startsWith('description:')), /branche mon cerveau au socle/);
+  assert.match(skill, /## Brancher le socle/);
 });
 
 test('state report writes the install report in the brain, and only there', () => {

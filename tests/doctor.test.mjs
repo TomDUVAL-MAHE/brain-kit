@@ -75,6 +75,48 @@ test('doctor refuses a target inside a synced folder and exits 1', () => {
   }
 });
 
+test('doctor says a target under a synced Desktop goes to OneDrive and proposes the home folder', () => {
+  const sandbox = makeSandbox();
+  try {
+    const desktop = path.join(sandbox.home, 'OneDrive - Example', 'Bureau');
+    fs.mkdirSync(desktop, { recursive: true });
+    const { status, json } = runJson(scripts.doctor, ['--target', path.join(desktop, 'Notes')], { env: sandbox.env });
+    assert.equal(status, 1);
+    const [problem] = json.target.problems;
+    assert.equal(problem.code, 'synced_folder');
+    assert.match(problem.message, /partirait dans OneDrive/);
+    assert.ok(problem.message.includes(path.join(sandbox.home, 'Notes')), problem.message);
+  } finally {
+    sandbox.cleanup();
+  }
+});
+
+test('doctor warns that the Desktop or Documents can be synced later, and proposes the home folder', () => {
+  const sandbox = makeSandbox();
+  try {
+    fs.mkdirSync(path.join(sandbox.home, 'Desktop'));
+    fs.mkdirSync(path.join(sandbox.home, 'Documents'));
+    fs.mkdirSync(path.join(sandbox.home, 'OneDrive - Example'));
+    for (const folder of ['Desktop', 'Documents']) {
+      const { status, json } = runJson(scripts.doctor, ['--target', path.join(sandbox.home, folder, 'Notes')], {
+        env: sandbox.env,
+      });
+      assert.equal(status, 0, 'a warning does not block');
+      assert.deepEqual(json.target.problems, []);
+      assert.deepEqual(json.target.warnings.map((warning) => warning.code), ['often_synced']);
+      const check = json.checks.find((item) => item.id === 'target');
+      assert.equal(check.status, 'warn');
+      assert.match(check.message, /OneDrive/);
+      assert.ok(check.message.includes(path.join(sandbox.home, 'Notes')), check.message);
+    }
+    const free = runJson(scripts.doctor, ['--target', path.join(sandbox.home, 'Notes')], { env: sandbox.env });
+    assert.deepEqual(free.json.target.warnings, []);
+    assert.equal(free.json.checks.find((item) => item.id === 'target').status, 'ok');
+  } finally {
+    sandbox.cleanup();
+  }
+});
+
 test('doctor accepts a free target in the home folder', () => {
   const sandbox = makeSandbox();
   try {

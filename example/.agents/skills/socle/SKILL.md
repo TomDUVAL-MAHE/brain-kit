@@ -1,6 +1,6 @@
 ---
 name: socle
-description: Lit le socle de l'entreprise (copie en lecture seule dans socle/), propose une modification d'un de ses documents, liste, valide, applique ou refuse les propositions, et met à jour la copie. À lancer quand la personne dit « que dit le socle sur », « à remonter au socle », « propose ça au socle », « mets à jour le socle », « les propositions en attente », « applique la proposition », « rafraîchis le socle ».
+description: Lit le socle de l'entreprise (copie en lecture seule dans socle/), propose une modification d'un de ses documents, liste, valide, applique ou refuse les propositions, et met à jour la copie. À lancer quand la personne dit « que dit le socle sur », « à remonter au socle », « propose ça au socle », « mets à jour le socle », « les propositions en attente », « applique la proposition », « rafraîchis le socle », et « branche mon cerveau au socle » quand le socle n'était pas encore créé à l'installation.
 ---
 
 Le cerveau est le dossier dont le chemin est donné dans les instructions de ton compte ; si tu es déjà dedans, c'est le dossier courant.
@@ -15,6 +15,16 @@ Le socle est la base commune de l'entreprise, sur un partage réseau. Le cerveau
 2. Cite le document et sa date `modifie_le`.
 3. Ne modifie jamais un fichier de `socle/` : il est en lecture seule et serait écrasé à la prochaine mise à jour.
 4. Si la copie semble ancienne, lance `node system/scripts/socle.mjs status`, puis `pull`.
+
+## Brancher le socle
+
+Quand le socle n'existait pas encore à l'installation, le cerveau s'y branche plus tard, sans le kit.
+
+1. Demande où est le socle (un chemin de partage réseau, entre guillemets), puis note-le sur le poste : `node system/scripts/socle.mjs config --share "<chemin>"`. Ce chemin ne s'écrit dans aucune note.
+2. Récupère la copie : `node system/scripts/socle.mjs pull`. Si le dossier est vide ou n'est pas un socle, il n'est pas encore créé : dis à la personne que c'est à celle qui en est responsable de le créer, avec le kit, et arrête-toi là.
+3. Ouvre `socle/README.md` et un de ses documents, et cite son `resume` et sa date `modifie_le`.
+4. Mise à jour automatique : montre `node system/scripts/socle.mjs schedule --dry-run`, puis lance `schedule` seulement après un oui. Sous macOS et Linux, la mise à jour se fait à la main, par ce skill.
+5. Demande le nom de la personne, écrit comme dans le socle, et note-le : `node system/scripts/socle.mjs config --author "Prénom Nom"`. Montre `node system/scripts/socle.mjs status` : il affiche la copie et le nom.
 
 ## Proposer
 

@@ -8,7 +8,7 @@ updated: __CREATED__
 
 ## Mon poste
 
-*Ton intitulé de poste, ton métier, ce dont tu es responsable au quotidien.*
+*Commence par « Je m'appelle » et ton prénom et ton nom, puis ton intitulé de poste, ton métier, ce dont tu es responsable au quotidien.*
 
 ## Mon équipe
 

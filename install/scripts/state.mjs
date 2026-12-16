@@ -182,7 +182,7 @@ function setStep(located, idText, status, note) {
   const unsettled = located.state.steps.find((item) => item.id < id && !SETTLED.includes(item.status));
   if (unsettled) {
     throw new StateError(
-      `l'étape ${unsettled.id} n'est pas réglée : elle doit être ok, bloquée ou "pas pour mon métier" avant de passer à l'étape ${id}`,
+      `l'étape ${unsettled.id} n'est pas réglée : elle doit être ok, bloquée ou "non concernée" avant de passer à l'étape ${id}`,
     );
   }
   step.status = status;

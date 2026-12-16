@@ -22,5 +22,5 @@ export const STATUS_LABELS = {
   in_progress: 'en cours',
   ok: 'ok',
   blocked: 'bloquée',
-  not_for_role: 'pas pour mon métier',
+  not_for_role: 'non concernée',
 };

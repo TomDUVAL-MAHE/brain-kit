@@ -18,6 +18,7 @@ import {
   parseVersion,
   syncedRoots,
   destinationProblems,
+  destinationWarnings,
 } from './lib/platform.mjs';
 
 const MIN_NODE_MAJOR = 20;
@@ -222,10 +223,12 @@ function buildChecks(report, target) {
   if (target) {
     add(
       'target',
-      target.problems.length ? 'fail' : 'ok',
+      target.problems.length ? 'fail' : target.warnings.length ? 'warn' : 'ok',
       target.problems.length
         ? `emplacement refusé (${target.path}) : ${target.problems.map((problem) => problem.message).join(' ; ')}`
-        : `emplacement utilisable : ${target.path}`,
+        : target.warnings.length
+          ? `emplacement possible mais déconseillé (${target.path}) : ${target.warnings.map((warning) => warning.message).join(' ; ')}`
+          : `emplacement utilisable : ${target.path}`,
     );
   }
   return checks;
@@ -288,7 +291,11 @@ function main() {
   let target = null;
   if (options.target) {
     const targetPath = path.resolve(options.target);
-    target = { path: targetPath, problems: destinationProblems(targetPath, { home, env, kitRoot: report.kit_root }) };
+    target = {
+      path: targetPath,
+      problems: destinationProblems(targetPath, { home, env, kitRoot: report.kit_root }),
+      warnings: destinationWarnings(targetPath, { home, env }),
+    };
     report.target = target;
   }
   report.checks = buildChecks(report, target);

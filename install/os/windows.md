@@ -5,10 +5,11 @@
 ## Ce qu'il faut savoir
 
 - Le dossier personnel est `%USERPROFILE%` (par exemple `C:\Users\prenom`). Les dossiers de configuration des outils d'IA y sont : `.claude`, `.copilot`, `.codex`.
-- `Documents` et `Bureau` sont souvent déplacés dans OneDrive. Le cerveau ne s'y pose pas : `doctor` le refuse. Propose `%USERPROFILE%\second-brain`.
+- `Documents` et `Bureau` sont souvent déplacés dans OneDrive, ou le seront quand l'entreprise activera la sauvegarde de ces dossiers. Le cerveau ne s'y pose pas : `doctor` le refuse quand le dossier est déjà dans OneDrive, et le signale par une ligne `[attention]` sinon. Dis clairement à la personne que son cerveau partirait dans OneDrive, et propose `%USERPROFILE%\<nom du cerveau>`, par exemple `C:\Users\<prenom>\<nom du cerveau>`, même si le kit a été décompressé sur le Bureau.
 - Les espaces et les accents dans les chemins sont acceptés par les scripts du kit. Mets toujours les chemins entre guillemets dans une commande.
 - Le kit ne crée aucun lien symbolique et n'a besoin ni de WSL ni des droits d'administrateur.
 - Le terminal est PowerShell. Claude Code recommande Git for Windows, qui apporte aussi Git Bash.
+- Si la personne n'est pas développeuse, passe par l'application Claude (onglet Code) et ne lui propose pas PowerShell : tu lances toi-même les commandes du kit, et Node ou git s'installent par l'installeur de leur page officielle, d'un double-clic. Les commandes PowerShell de cette fiche sont pour un développeur qui les préfère, ou pour un poste sans droits d'administrateur où l'installeur est refusé : dis alors ce que fait chaque ligne avant que la personne la colle. Après une installation, la personne ferme et rouvre l'application Claude et dit « reprends l'installation », pour que la session voie le logiciel installé.
 
 ## Node (version 20 ou plus)
 
@@ -51,8 +52,8 @@ Page officielle : https://git-scm.com/install/windows
 
 Page officielle : https://code.claude.com/docs/en/setup
 
-- Application de bureau : https://code.claude.com/docs/en/desktop
-- En ligne de commande, dans PowerShell : `irm https://claude.ai/install.ps1 | iex`. La documentation précise qu'il n'est pas nécessaire d'être administrateur.
+- Application de bureau, à proposer d'abord, et seule à proposer à une personne qui ne code pas : https://code.claude.com/docs/en/desktop
+- En ligne de commande, pour un développeur qui la veut, dans PowerShell : `irm https://claude.ai/install.ps1 | iex`. La documentation précise qu'il n'est pas nécessaire d'être administrateur.
 - Si PowerShell refuse de lancer la commande (règle de l'entreprise), n'essaie pas de la contourner : l'application de bureau suffit pour l'installation.
 
 ## Obsidian (étape 5, facultatif)
