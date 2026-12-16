@@ -9,7 +9,7 @@
 - Les espaces et les accents dans les chemins sont acceptés par les scripts du kit. Mets toujours les chemins entre guillemets dans une commande.
 - Le kit ne crée aucun lien symbolique et n'a besoin ni de WSL ni des droits d'administrateur.
 - Le terminal est PowerShell. Claude Code recommande Git for Windows, qui apporte aussi Git Bash.
-- Si la personne n'est pas développeuse, passe par l'application Claude (onglet Code) et ne lui propose pas PowerShell : tu lances toi-même les commandes du kit, et Node ou git s'installent par l'installeur de leur page officielle, d'un double-clic. Les commandes PowerShell de cette fiche sont pour un développeur qui les préfère, ou pour un poste sans droits d'administrateur où l'installeur est refusé.
+- Si la personne n'est pas développeuse, passe par l'application Claude (onglet Code) et ne lui propose pas PowerShell : tu lances toi-même les commandes du kit, et Node ou git s'installent par l'installeur de leur page officielle, d'un double-clic. Les commandes PowerShell de cette fiche sont pour un développeur qui les préfère, ou pour un poste sans droits d'administrateur où l'installeur est refusé : dis alors ce que fait chaque ligne avant que la personne la colle. Après une installation, la personne ferme et rouvre l'application Claude et dit « reprends l'installation », pour que la session voie le logiciel installé.
 
 ## Node (version 20 ou plus)
 

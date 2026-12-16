@@ -147,7 +147,11 @@ function checkProfile(brain) {
   if (empty.length) {
     return { status: 'fail', message: `sections encore vides dans me/who-i-am.md : ${empty.join(', ')}`, details: empty };
   }
-  if (!/Je m['’]appelle\s+\S/i.test(body)) {
+  const answers = body
+    .split(/\r?\n/)
+    .filter((line) => !/^\*[^*].*\*$/.test(line.trim()))
+    .join('\n');
+  if (!/Je m['’]appelle\s+\S/i.test(answers)) {
     return { status: 'fail', message: "me/who-i-am.md ne dit pas le prénom et le nom : une ligne « Je m'appelle Prénom Nom. » manque" };
   }
   return { status: 'ok', message: 'me/who-i-am.md est rempli' };

@@ -22,7 +22,7 @@ Dans une entreprise, le kit demande une licence commerciale : voir [Licence](#li
 
 ### Windows, pas à pas
 
-**Tu ne codes pas (design, produit) ?** Tu n'as pas besoin de PowerShell. Installe l'application Claude (https://code.claude.com/docs/en/desktop), télécharge le kit comme dit dans « Le kit » plus bas, ouvre son dossier dans l'onglet Code de l'application, puis passe à [Lancer l'installation](#lancer-linstallation). L'agent lance les commandes lui-même et t'aide à installer Node et git s'ils manquent.
+**Tu ne codes pas (design, produit) ?** Tu n'as pas besoin de PowerShell. Installe l'application Claude (https://code.claude.com/docs/en/desktop), télécharge le kit et décompresse-le comme dit dans « Le kit » plus bas (points 1 et 2), ouvre son dossier dans l'onglet Code de l'application, puis passe à [Lancer l'installation](#lancer-linstallation). L'agent lance les commandes lui-même et t'aide à installer Node et git s'ils manquent.
 
 La marche à suivre complète en ligne de commande, testée sur un poste Windows sans droits d'administrateur. Chaque commande se colle dans Windows PowerShell, puis se valide avec Entrée.
 

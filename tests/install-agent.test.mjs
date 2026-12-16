@@ -138,6 +138,10 @@ test('verify --require-profile fails on the empty template and passes once the s
     assert.equal(nameless.status, 1, 'the first name and last name given at the interview must be written');
     assert.match(nameless.json.checks.find((check) => check.id === 'profile').message, /Je m'appelle/);
 
+    const helpLeft = template.replace(/^\*.*\*$/gm, (line) => `${line}\n\nUne réponse.`);
+    fs.writeFileSync(file, helpLeft);
+    assert.equal(runJson(scripts.verify, ['--require-profile'], { env: sandbox.env }).status, 1, 'the help line is not a name');
+
     const named = template.replace(/^\*.*\*$/gm, 'Une réponse.').replace('Une réponse.', "Je m’appelle Alex Exemple. Une réponse.");
     fs.writeFileSync(file, named.replace('## Mon équipe\n\nUne réponse.', '## Mon équipe\n\n- [[sam-exemple]] : développeur.'));
     const unlinked = runJson(scripts.verify, ['--require-profile'], { env: sandbox.env });
@@ -166,7 +170,7 @@ test('the welcome step asks the job first and keeps the terminal away from peopl
   const job = welcome.indexOf('ton métier');
   assert.ok(job !== -1 && job < welcome.indexOf('terminal'), 'the job is asked before the terminal');
   assert.match(welcome, /designer ou produit[^\n]*choice comfort guided`[^\n]*sans poser la question du terminal/);
-  assert.match(read('AGENTS.md'), /jamais d'ouvrir PowerShell/);
+  assert.match(read('AGENTS.md'), /pas d'ouvrir PowerShell ou un terminal en premier/);
   const windows = read('install', 'os', 'windows.md');
   assert.match(windows, /n'est pas développeuse[^\n]*application Claude/);
 });
